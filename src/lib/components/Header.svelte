@@ -1,7 +1,7 @@
 <script lang="ts">
-  import MoonIcon from '$lib/icons/MoonIcon.svelte';
-  import SunIcon from '$lib/icons/SunIcon.svelte';
-  import { chooseTheme, getAndLoadTheme } from '$lib/theme';
+  import MoonIcon from '#lib/icons/MoonIcon.svelte';
+  import SunIcon from '#lib/icons/SunIcon.svelte';
+  import { chooseTheme, getAndLoadTheme } from '#lib/theme.js';
   interface Props {
     borderBottom?: boolean;
     bgSecondary?: boolean;

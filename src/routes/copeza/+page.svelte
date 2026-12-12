@@ -1,6 +1,6 @@
 <script lang="ts">
-  import '$lib/css/app.css';
-  import '$lib/css/book-cover-fonts.css';
+  import '#lib/css/app.css';
+  import '#lib/css/book-cover-fonts.css';
   import {
     IconRefresh,
     IconShare3,
@@ -14,7 +14,7 @@
   } from '@tabler/icons-svelte';
   import MarkdownIt from 'markdown-it';
 
-  import { domToImage } from '$lib/utils';
+  import { domToImage } from '#lib/utils.js';
   import { onMount } from 'svelte';
   import slugify from 'slugify';
 

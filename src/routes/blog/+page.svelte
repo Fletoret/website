@@ -1,6 +1,6 @@
 <script lang="ts">
-  import '$lib/css/app.css';
-  import CONFIG from '$lib/config';
+  import '#lib/css/app.css';
+  import CONFIG from '#lib/config.js';
   let { data } = $props();
 </script>
 

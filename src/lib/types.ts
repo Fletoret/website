@@ -1,5 +1,5 @@
 import type { Person, Book, WithContext } from 'schema-dts';
-import type { EditionLink } from '$lib/editions';
+import type { EditionLink } from '#lib/editions.js';
 
 export type Post = {
   title: string;

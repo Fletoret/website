@@ -1,5 +1,5 @@
 <script lang="ts">
-  import CheckIcon from "$lib/icons/CheckIcon.svelte";
+  import CheckIcon from "#lib/icons/CheckIcon.svelte";
   import { createEventDispatcher } from "svelte";
 
   interface Props {

@@ -1,6 +1,6 @@
-import CONFIG from '$lib/config';
+import CONFIG from '#lib/config.js';
 import type { Person } from 'schema-dts';
-import type { Author, ExtendedBookType } from '$lib/types';
+import type { Author, ExtendedBookType } from '#lib/types.js';
 
 /**
  * schema.org JSON-LD for books and authors.

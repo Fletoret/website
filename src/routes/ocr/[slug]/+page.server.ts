@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { getOcrBook, getOcrBooks, getOcrPages } from '$lib/ocr';
+import { getOcrBook, getOcrBooks, getOcrPages } from '#lib/ocr.js';
 
 // The site is fully prerendered, so every book needs to be named up front.
 export function entries() {
@@ -10,7 +10,7 @@ export function load({ params }) {
   const book = getOcrBook(params.slug);
 
   if (!book) {
-    throw error(404, { message: `No OCR output for ${params.slug}` });
+    throw error(404, `No OCR output for ${params.slug}`);
   }
 
   return {

@@ -1,5 +1,14 @@
 {
-	"extends": "./.svelte-kit/tsconfig.json",
+	"extends": "$app/tsconfig",
+	"include": [
+		"src",
+		"test",
+		"*"
+	],
+	"exclude": [
+		"src/service-worker",
+		"probe.mjs"
+	],
 	"compilerOptions": {
 		"allowJs": true,
 		"checkJs": true,
@@ -10,7 +19,8 @@
 		"sourceMap": true,
 		"strict": true
 	}
-	// Path aliases are handled by https://kit.svelte.dev/docs/configuration#alias
+	// `#lib` imports are declared in package.json "imports" and resolved
+	// natively by Vite and TypeScript; no tsconfig paths are needed.
 	//
 	// If you want to overwrite includes/excludes, make sure to copy over the relevant includes/excludes
 	// from the referenced tsconfig.json - TypeScript does not merge them in

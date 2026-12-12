@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Breadcrumb } from '$lib/types';
+  import type { Breadcrumb } from '#lib/types.js';
 
   interface Props {
     item: Breadcrumb;

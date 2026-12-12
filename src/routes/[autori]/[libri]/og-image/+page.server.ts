@@ -2,9 +2,9 @@ export const prerender = true;
 
 import fs from 'fs';
 import { error } from '@sveltejs/kit';
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 
-import { getAuthorInfo, getAuthorsIndex } from '$lib/db';
+import { getAuthorInfo, getAuthorsIndex } from '#lib/db.js';
 
 /**
  * The frames themselves are rendered offline by `npm run og:images`

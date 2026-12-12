@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 // This function should only be invoked in the client
 export function chooseTheme(theme: string | undefined, persist = true) {

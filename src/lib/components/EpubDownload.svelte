@@ -3,7 +3,7 @@
   // for books with `epub: true`. `full` fills the book profile's side panel;
   // `compact` sits under a book's description on the author page.
   import { IconBookDownload } from '@tabler/icons-svelte';
-  import { epubDownloadName, epubHref } from '$lib/epub';
+  import { epubDownloadName, epubHref } from '#lib/epub.js';
 
   interface Props {
     bookFolder: string;

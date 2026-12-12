@@ -1,7 +1,7 @@
 <script lang="ts">
   // Links between the language editions of one work (src/lib/editions.ts),
   // shown on a book's profile when it has more than one.
-  import { languageInfo, type EditionLink } from '$lib/editions';
+  import { languageInfo, type EditionLink } from '#lib/editions.js';
 
   interface Props {
     editions: EditionLink[];

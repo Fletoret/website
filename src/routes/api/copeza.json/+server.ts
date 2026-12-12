@@ -1,8 +1,7 @@
-import { json } from '@sveltejs/kit';
 import { globSync } from 'glob';
 import * as fs from 'fs';
-import { parse } from '$lib/markdown';
-import { getAuthorsIndex, NOT_CHAPTERS } from '$lib/db';
+import { parse } from '#lib/markdown.js';
+import { getAuthorsIndex, NOT_CHAPTERS } from '#lib/db.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = true;
@@ -49,5 +48,5 @@ export const GET: RequestHandler = () => {
     });
   }
 
-  return json(entries);
+  return Response.json(entries);
 };

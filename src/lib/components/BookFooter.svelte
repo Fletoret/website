@@ -1,5 +1,5 @@
 <script>
-  import CONFIG from '$lib/config';
+  import CONFIG from '#lib/config.js';
   import SocialMedia from './SocialMedia.svelte';
 
   const year = new Date().getFullYear();

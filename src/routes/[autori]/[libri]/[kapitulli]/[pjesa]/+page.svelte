@@ -1,16 +1,16 @@
 <script lang="ts">
-  import BookFooter from '$lib/components/BookFooter.svelte';
-  import Breadcrumbs from '$lib/components/Breadcrumbs.svelte';
-  import EditorNoteSheet from '$lib/components/EditorNoteSheet.svelte';
-  import ReadNext from '$lib/components/ReadNext.svelte';
-  import EpubDownload from '$lib/components/EpubDownload.svelte';
-  import { epubHref } from '$lib/epub';
-  import { languageInfo } from '$lib/editions';
-  import type { ExtendedBookType } from '$lib/types';
-  import CONFIG from '$lib/config';
-  import { stripMarkdown } from '$lib/utils';
-  import '$lib/css/app.css';
-  import '$lib/css/blog.css';
+  import BookFooter from '#lib/components/BookFooter.svelte';
+  import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
+  import EditorNoteSheet from '#lib/components/EditorNoteSheet.svelte';
+  import ReadNext from '#lib/components/ReadNext.svelte';
+  import EpubDownload from '#lib/components/EpubDownload.svelte';
+  import { epubHref } from '#lib/epub.js';
+  import { languageInfo } from '#lib/editions.js';
+  import type { ExtendedBookType } from '#lib/types.js';
+  import CONFIG from '#lib/config.js';
+  import { stripMarkdown } from '#lib/utils.js';
+  import '#lib/css/app.css';
+  import '#lib/css/blog.css';
 
   let { data } = $props();
   let post = $derived(data.post);

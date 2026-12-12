@@ -1,5 +1,5 @@
-import { getEntriesForBook } from '$lib/db';
-import { getUrlParts } from '$lib/utils';
+import { getEntriesForBook } from '#lib/db.js';
+import { getUrlParts } from '#lib/utils.js';
 
 export function load({ url }) {
   try {

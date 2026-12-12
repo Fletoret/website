@@ -1,5 +1,5 @@
-import { getAllBlogEntries } from '$lib/db';
-import { strip } from '$lib/utils';
+import { getAllBlogEntries } from '#lib/db.js';
+import { strip } from '#lib/utils.js';
 
 export function load({ url }) {
   const posts = getAllBlogEntries();

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import AuthorCard from '$lib/components/AuthorCard.svelte';
-  import Footer from '$lib/components/BookFooter.svelte';
-  // import TocItemList from '$lib/components/TocItemList.svelte';
-  import CONFIG from '$lib/config';
-  import { bookSchema, jsonLd } from '$lib/schema';
-  import '$lib/css/app.css';
-  import BookEntryPoint from '$lib/components/BookEntryPoint.svelte';
-  import type { Author, ExtendedBookType, Post } from '$lib/types.js';
-  import { EPUB_BLURB, EPUB_BLURB_PLURAL } from '$lib/epub';
+  import AuthorCard from '#lib/components/AuthorCard.svelte';
+  import Footer from '#lib/components/BookFooter.svelte';
+  // import TocItemList from '#lib/components/TocItemList.svelte';
+  import CONFIG from '#lib/config.js';
+  import { bookSchema, jsonLd } from '#lib/schema.js';
+  import '#lib/css/app.css';
+  import BookEntryPoint from '#lib/components/BookEntryPoint.svelte';
+  import type { Author, ExtendedBookType, Post } from '#lib/types.js';
+  import { EPUB_BLURB, EPUB_BLURB_PLURAL } from '#lib/epub.js';
 
   let { data } = $props();
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ProgressState } from "$lib/types";
+  import type { ProgressState } from "#lib/types.js";
 
   interface Props {
     href?: string | undefined;
