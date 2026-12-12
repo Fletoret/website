@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Reddit from '$lib/icons/social/Reddit.svelte';
-  import Twitter from '$lib/icons/social/Twitter.svelte';
-  import GitHub from '$lib/icons/social/GitHub.svelte';
-  import CONFIG from '$lib/config';
+  import Reddit from '#lib/icons/social/Reddit.svelte';
+  import Twitter from '#lib/icons/social/Twitter.svelte';
+  import GitHub from '#lib/icons/social/GitHub.svelte';
+  import CONFIG from '#lib/config.js';
 </script>
 
 <div class="social-media-list">

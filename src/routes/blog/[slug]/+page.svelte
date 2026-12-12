@@ -1,10 +1,10 @@
 <script lang="ts">
-  // import BookFooter from '$lib/components/BookFooter.svelte';
-  import CONFIG from '$lib/config';
-  import Lightbox from '$lib/components/Lightbox.svelte';
-  import { stripMarkdown } from '$lib/utils';
-  import '$lib/css/app.css';
-  import '$lib/css/blog.css';
+  // import BookFooter from '#lib/components/BookFooter.svelte';
+  import CONFIG from '#lib/config.js';
+  import Lightbox from '#lib/components/Lightbox.svelte';
+  import { stripMarkdown } from '#lib/utils.js';
+  import '#lib/css/app.css';
+  import '#lib/css/blog.css';
 
   let { data } = $props();
   let post = $derived(data.post);

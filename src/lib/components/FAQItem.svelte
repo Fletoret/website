@@ -1,5 +1,5 @@
 <script lang="ts">
-  import NavRightIcon from '$lib/icons/NavRightIcon.svelte';
+  import NavRightIcon from '#lib/icons/NavRightIcon.svelte';
   import { cubicInOut } from 'svelte/easing';
   import { slide } from 'svelte/transition';
 

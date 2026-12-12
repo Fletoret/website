@@ -1,5 +1,5 @@
-@import '$lib/css/hljs-dark.css';
-@import '$lib/css/hljs-light.css';
+@import '#lib/css/hljs-dark.css';
+@import '#lib/css/hljs-light.css';
 @import '@fontsource-variable/source-serif-4/wght.css';
 
 

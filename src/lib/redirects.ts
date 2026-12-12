@@ -19,8 +19,8 @@
 // tooling and server code, never from a component.
 
 import * as fs from 'fs';
-import { expandEditions } from './editions';
-import type { Author } from './types';
+import { expandEditions } from './editions.ts';
+import type { Author } from './types.ts';
 
 const AUTHORS_INDEX = 'autore/index.json';
 

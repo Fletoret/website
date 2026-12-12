@@ -1,4 +1,4 @@
-import config from '$lib/config';
+import config from '#lib/config.js';
 
 import * as fs from 'fs';
 import * as path from 'path';
@@ -6,19 +6,19 @@ import { format } from 'date-fns/format';
 import { sq } from 'date-fns/locale';
 import frontmatter from 'front-matter';
 import hljs from 'highlight.js';
-import markdown, { type Options as MarkdownItOptions } from 'markdown-it';
+import markdown, { type MarkdownItOptions } from 'markdown-it';
 import mdAttrs from 'markdown-it-attrs';
 import mdFootnote from 'markdown-it-footnote';
 import mdImplicitFigures from 'markdown-it-implicit-figures';
 import mdLinkAttributes from 'markdown-it-link-attributes';
 import slugify from 'slugify';
-import { addTrailingSlash } from '$lib/utils';
-import { editorNotesPlugin, parseEditorNotesFile } from '$lib/markdown-editor-notes';
-import { languageOf } from '$lib/editions';
-import { typographyFor } from '$lib/typography';
-import { chapterPath } from '$lib/slug';
+import { addTrailingSlash } from '#lib/utils.js';
+import { editorNotesPlugin, parseEditorNotesFile } from '#lib/markdown-editor-notes.js';
+import { languageOf } from '#lib/editions.js';
+import { typographyFor } from '#lib/typography.js';
+import { chapterPath } from '#lib/slug.js';
 
-import type { BlogPost, Post, Author } from '$lib/types';
+import type { BlogPost, Post, Author } from '#lib/types.js';
 
 // Frontmatter attribute types
 interface PostFrontmatter {

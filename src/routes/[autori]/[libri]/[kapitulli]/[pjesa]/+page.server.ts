@@ -1,7 +1,7 @@
-import { getAllEntries, getAuthorInfo, getEditionCounterparts } from '$lib/db';
-import { getUrlParts } from '$lib/utils';
+import { getAllEntries, getAuthorInfo, getEditionCounterparts } from '#lib/db.js';
+import { getUrlParts } from '#lib/utils.js';
 import { error } from '@sveltejs/kit';
-import type { Post } from '$lib/types';
+import type { Post } from '#lib/types.js';
 
 export function load({ url }) {
   const author = getUrlParts(url.pathname)[0];
@@ -10,7 +10,7 @@ export function load({ url }) {
   const post = posts.find((p) => p.relativeUrl === url.pathname.slice(1));
 
   if (!post) {
-    throw error(404, { message: 'Post not found' });
+    throw error(404, 'Post not found');
   }
 
   let postBefore: Post | undefined;

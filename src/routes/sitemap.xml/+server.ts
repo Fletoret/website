@@ -1,8 +1,8 @@
 export const prerender = true;
 
-import { getAuthorsIndex, getAllEntries, getAllBlogEntries } from '$lib/db';
-import CONFIG from '$lib/config';
-import { addTrailingSlash } from '$lib/utils';
+import { getAuthorsIndex, getAllEntries, getAllBlogEntries } from '#lib/db.js';
+import CONFIG from '#lib/config.js';
+import { addTrailingSlash } from '#lib/utils.js';
 
 function sitemapUrl(
   relativeUrl: string,

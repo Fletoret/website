@@ -1,10 +1,10 @@
 <script lang="ts">
-  import '$lib/css/app.css';
+  import '#lib/css/app.css';
 
   import { IconCheck, IconCopy, IconDownload } from '@tabler/icons-svelte';
 
-  import CONFIG from '$lib/config';
-  import { downloadImage } from '$lib/utils';
+  import CONFIG from '#lib/config.js';
+  import { downloadImage } from '#lib/utils.js';
 
   let { data } = $props();
 

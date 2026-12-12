@@ -1,6 +1,6 @@
 <script lang="ts">
-  import '$lib/css/app.css';
-  import '$lib/css/book-cover-fonts.css';
+  import '#lib/css/app.css';
+  import '#lib/css/book-cover-fonts.css';
 
   import { tick } from 'svelte';
   import slugify from 'slugify';
@@ -15,11 +15,11 @@
     IconCheck,
   } from '@tabler/icons-svelte';
 
-  import { downloadImage } from '$lib/utils';
-  import { getAndLoadTheme } from '$lib/theme';
-  import CONFIG from '$lib/config';
+  import { downloadImage } from '#lib/utils.js';
+  import { getAndLoadTheme } from '#lib/theme.js';
+  import CONFIG from '#lib/config.js';
 
-  import Header from '$lib/components/Header.svelte';
+  import Header from '#lib/components/Header.svelte';
 
   void getAndLoadTheme();
 

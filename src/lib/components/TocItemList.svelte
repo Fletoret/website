@@ -1,6 +1,6 @@
 <script lang="ts">
-  import NavRightIcon from '$lib/icons/NavRightIcon.svelte';
-  import type { Post } from '$lib/types';
+  import NavRightIcon from '#lib/icons/NavRightIcon.svelte';
+  import type { Post } from '#lib/types.js';
   import { fade } from 'svelte/transition';
   import JumpIcon from '../icons/JumpIcon.svelte';
 

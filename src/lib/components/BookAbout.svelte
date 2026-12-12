@@ -2,9 +2,9 @@
   // A book's description on its profile page: the abstract, when it was
   // published, and who compiled or translated it. On a phone it is cut to a
   // few lines, with a toggle, so the chapters stay near the top of the page.
-  import CONFIG from '$lib/config';
-  import { languageInfo, languageOf } from '$lib/editions';
-  import type { ExtendedBookType } from '$lib/types';
+  import CONFIG from '#lib/config.js';
+  import { languageInfo, languageOf } from '#lib/editions.js';
+  import type { ExtendedBookType } from '#lib/types.js';
 
   interface Props {
     book: ExtendedBookType;

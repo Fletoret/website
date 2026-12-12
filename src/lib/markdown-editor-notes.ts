@@ -1,4 +1,4 @@
-import type MarkdownIt from 'markdown-it';
+import type { MarkdownIt } from 'markdown-it';
 
 // Tabler's "note" outline icon (see @tabler/icons-svelte's note.svelte),
 // inlined as raw markup since this HTML is produced by markdown-it at
@@ -109,7 +109,7 @@ export function editorNotesPlugin(
   md.renderer.rules.editor_note_open = (tokens, idx) => {
     const attrs =
       tokens[idx].attrs
-        ?.map(([name, value]) => ` ${name}="${md.utils.escapeHtml(value)}"`)
+        ?.map(([name, value]) => ` ${name}="${md.utils.escapeHtml(String(value))}"`) 
         .join('') ?? '';
     return `<button${attrs}>${NOTE_ICON_SVG}`;
   };

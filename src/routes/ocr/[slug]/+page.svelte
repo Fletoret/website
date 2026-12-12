@@ -1,11 +1,11 @@
 <script lang="ts">
-  import Header from '$lib/components/Header.svelte';
-  import CopyIcon from '$lib/icons/CopyIcon.svelte';
-  // import SaveIcon from '$lib/icons/SaveIcon.svelte';
-  // import CheckIcon from '$lib/icons/CheckIconFilled.svelte';
-  import Button from '$lib/components/Button.svelte';
+  import Header from '#lib/components/Header.svelte';
+  import CopyIcon from '#lib/icons/CopyIcon.svelte';
+  // import SaveIcon from '#lib/icons/SaveIcon.svelte';
+  // import CheckIcon from '#lib/icons/CheckIconFilled.svelte';
+  import Button from '#lib/components/Button.svelte';
 
-  import '$lib/css/app.css';
+  import '#lib/css/app.css';
   let { data } = $props();
 
   async function submitEdits(imgUrl: number, content: string) {

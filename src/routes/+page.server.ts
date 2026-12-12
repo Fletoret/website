@@ -1,4 +1,4 @@
-import { getAuthorsIndex, getFAQ } from '$lib/db'
+import { getAuthorsIndex, getFAQ } from '#lib/db.js'
 
 export function load() {
   return {

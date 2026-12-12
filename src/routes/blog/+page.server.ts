@@ -1,4 +1,4 @@
-import { getAllBlogEntries } from '$lib/db';
+import { getAllBlogEntries } from '#lib/db.js';
 
 export function load({ url }) {
   const posts = getAllBlogEntries();

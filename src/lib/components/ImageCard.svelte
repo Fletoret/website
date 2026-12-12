@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Author } from '$lib/types';
+  import type { Author } from '#lib/types.js';
   import ImageCardWrapper from './ImageCardWrapper.svelte';
 
   interface Props {

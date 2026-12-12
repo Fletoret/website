@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { Author, Post } from '$lib/types';
+  import type { Author, Post } from '#lib/types.js';
 
-  import BreadcrumbItem from '$lib/components/BreadcrumbItem.svelte';
+  import BreadcrumbItem from '#lib/components/BreadcrumbItem.svelte';
 
   interface Props {
     author?: Author;

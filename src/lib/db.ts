@@ -1,12 +1,12 @@
 import * as fs from 'fs';
 import { globSync } from 'glob';
-import { parse, parseBlogPost, parseFAQ } from '$lib/markdown';
-import type { Post, BlogPost, FAQ, Author, ExtendedBookType } from '$lib/types';
-import { addTrailingSlash } from '$lib/utils';
-import CONFIG from '$lib/config';
-import { epubHref } from '$lib/epub';
-import { personSchema } from '$lib/schema';
-import { expandEditions, languageOf } from '$lib/editions';
+import { parse, parseBlogPost, parseFAQ } from '#lib/markdown.js';
+import type { Post, BlogPost, FAQ, Author, ExtendedBookType } from '#lib/types.js';
+import { addTrailingSlash } from '#lib/utils.js';
+import CONFIG from '#lib/config.js';
+import { epubHref } from '#lib/epub.js';
+import { personSchema } from '#lib/schema.js';
+import { expandEditions, languageOf } from '#lib/editions.js';
 
 /**
  * Markdown in `autore/` that is not a chapter: a book's README.md holds notes

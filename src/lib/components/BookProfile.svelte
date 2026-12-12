@@ -6,7 +6,7 @@
   // cover, title and author, download, description, chapters.
   import EpubDownload from './EpubDownload.svelte';
   import EditionSwitch from './EditionSwitch.svelte';
-  import type { Author, ExtendedBookType } from '$lib/types';
+  import type { Author, ExtendedBookType } from '#lib/types.js';
 
   interface Props {
     book?: ExtendedBookType;

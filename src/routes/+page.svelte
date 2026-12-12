@@ -1,14 +1,14 @@
 <script lang="ts">
-  import FaqItem from '$lib/components/FAQItem.svelte';
-  import Header from '$lib/components/Header.svelte';
-  import ImageCard from '$lib/components/ImageCard.svelte';
-  import '$lib/css/app.css';
+  import FaqItem from '#lib/components/FAQItem.svelte';
+  import Header from '#lib/components/Header.svelte';
+  import ImageCard from '#lib/components/ImageCard.svelte';
+  import '#lib/css/app.css';
 
-  // import JumpIcon from "$lib/icons/JumpIcon.svelte";
-  // import PeopleIcon from "$lib/icons/PeopleIcon.svelte";
-  import { getAndLoadTheme } from '$lib/theme';
-  import CONFIG from '$lib/config';
-  import SocialMedia from '$lib/components/SocialMedia.svelte';
+  // import JumpIcon from "#lib/icons/JumpIcon.svelte";
+  // import PeopleIcon from "#lib/icons/PeopleIcon.svelte";
+  import { getAndLoadTheme } from '#lib/theme.js';
+  import CONFIG from '#lib/config.js';
+  import SocialMedia from '#lib/components/SocialMedia.svelte';
 
   void getAndLoadTheme();
 

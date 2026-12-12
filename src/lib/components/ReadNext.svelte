@@ -1,6 +1,6 @@
 <script lang="ts">
-  import ArrowRightIcon from '$lib/icons/ArrowRightIcon.svelte';
-  import type { Post } from '$lib/types';
+  import ArrowRightIcon from '#lib/icons/ArrowRightIcon.svelte';
+  import type { Post } from '#lib/types.js';
 
   interface Props {
     post: Post | undefined;

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Header from '$lib/components/Header.svelte';
-  import '$lib/css/app.css';
+  import Header from '#lib/components/Header.svelte';
+  import '#lib/css/app.css';
 
   let { data } = $props();
 </script>

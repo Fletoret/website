@@ -1,14 +1,14 @@
 <script lang="ts">
-  import '$lib/css/app.css';
-  import '$lib/css/book-cover-fonts.css';
+  import '#lib/css/app.css';
+  import '#lib/css/book-cover-fonts.css';
 
   import { tick } from 'svelte';
   import slugify from 'slugify';
   import { IconDownload, IconCopy, IconCheck } from '@tabler/icons-svelte';
 
-  import { domToImage } from '$lib/utils';
+  import { domToImage } from '#lib/utils.js';
 
-  import Header from '$lib/components/Header.svelte';
+  import Header from '#lib/components/Header.svelte';
 
   type Palette = {
     id: string;

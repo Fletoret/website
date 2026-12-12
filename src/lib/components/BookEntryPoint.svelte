@@ -1,9 +1,9 @@
 <script lang="ts">
   import { IconBook } from '@tabler/icons-svelte';
-  import EpubDownload from '$lib/components/EpubDownload.svelte';
-  import TocItemList from '$lib/components/TocItemList.svelte';
-  import type { ExtendedBookType, Post } from '$lib/types';
-  import { languageInfo } from '$lib/editions';
+  import EpubDownload from '#lib/components/EpubDownload.svelte';
+  import TocItemList from '#lib/components/TocItemList.svelte';
+  import type { ExtendedBookType, Post } from '#lib/types.js';
+  import { languageInfo } from '#lib/editions.js';
 
   interface Props {
     book: ExtendedBookType;

@@ -1,16 +1,16 @@
 <script lang="ts">
-  import Footer from '$lib/components/BookFooter.svelte';
-  import TocItemList from '$lib/components/TocItemList.svelte';
-  import CONFIG from '$lib/config';
-  import { bookSchema, jsonLd } from '$lib/schema';
-  import '$lib/css/app.css';
-  import BookProfile from '$lib/components/BookProfile.svelte';
-  import BookAbout from '$lib/components/BookAbout.svelte';
-  import BreadcrumbItem from '$lib/components/BreadcrumbItem.svelte';
+  import Footer from '#lib/components/BookFooter.svelte';
+  import TocItemList from '#lib/components/TocItemList.svelte';
+  import CONFIG from '#lib/config.js';
+  import { bookSchema, jsonLd } from '#lib/schema.js';
+  import '#lib/css/app.css';
+  import BookProfile from '#lib/components/BookProfile.svelte';
+  import BookAbout from '#lib/components/BookAbout.svelte';
+  import BreadcrumbItem from '#lib/components/BreadcrumbItem.svelte';
   // import { generateImageID } from "imagetools-core";
-  import type { Author, ExtendedBookType, Post } from '$lib/types.js';
-  import { epubBlurb, epubHref, epubTitleSuffix } from '$lib/epub';
-  import { DEFAULT_LANGUAGE, languageInfo, languageOf } from '$lib/editions';
+  import type { Author, ExtendedBookType, Post } from '#lib/types.js';
+  import { epubBlurb, epubHref, epubTitleSuffix } from '#lib/epub.js';
+  import { DEFAULT_LANGUAGE, languageInfo, languageOf } from '#lib/editions.js';
 
   let { data } = $props();
 
