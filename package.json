@@ -34,7 +34,7 @@
     "@sveltejs/adapter-cloudflare": "8.0.4",
     "@sveltejs/kit": "3.5.2",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
-    "@types/node": "25.9.13",
+    "@types/node": "26.6.12",
     "date-fns": "4.4.0",
     "front-matter": "4.0.2",
     "highlight.js": "11.12.0",
