@@ -11,6 +11,7 @@
     <a href="https://fletoret.com">📚 Shkrimtarë</a> &nbsp;·&nbsp;
     <a href="https://fletoret.com/blog/">💡 Blog</a> &nbsp;·&nbsp;
     <a href="https://fletoret.com/copeza/">✂️ Copëza</a> &nbsp;·&nbsp;
+    <a href="https://fletoret.com/lojra/">🧩 Lojra</a> &nbsp;·&nbsp;
     <a href="https://www.reddit.com/r/fletoret/">👥 Reddit</a> &nbsp;·&nbsp;
     <a href="https://twitter.com/FletoretSQ">𝕏 Twitter</a>
   </p>
@@ -36,6 +37,7 @@
 - [Autorët](#-autorët)
 - [Veprat](#-veprat)
 - [E-book (EPUB)](#-e-book-epub)
+- [Lojra me fjalë](#-lojra-me-fjalë)
 - [Si mund të ndihmoj?](#-si-mund-të-ndihmoj)
 - [Cilët shkrimtarë mund të jenë pjesë e fletoreve?](#-cilët-shkrimtarë-mund-të-jenë-pjesë-e-fletoreve)
 - [Detaje teknike](#-detaje-teknike)
@@ -219,6 +221,18 @@
 
 Si ndërtohet dhe si shtohet një libër i ri: [hapi 4 më poshtë](#-si-të-shtosh-një-vepër) dhe [`epub.md`](epub.md).
 
+## 🧩 Lojra me fjalë
+
+Te [fletoret.com/lojra](https://fletoret.com/lojra/) ka dy lojëra ditore në shqip. Çdo ditë del një lojë e re, sipas datës së lojtarit, dhe kur të duash mund të luash edhe raunde stërvitjeje.
+
+- **[23 fjalë](https://fletoret.com/lojra/fjale/)**: radhit shkronjat e përziera që të formosh një fjalë. Janë 23 raunde me fjalë 4, 5 dhe 6 shkronjëshe, dhe numërohet koha. Pranohet çdo fjalë e vërtetë me po ato shkronja, jo vetëm ajo e menduara.
+- **[Fjala](https://fletoret.com/lojra/fjala/)**: gjej fjalën 5 shkronjëshe me 6 prova. Pas çdo prove, shkronjat ngjyrosen si te Wordle.
+
+Lista e fjalëve është `src/lib/server/lojra/generated/fjalor.txt` (fjalët 4–6 shkronjëshe) dhe futet vetëm në kodin e serverit. Ajo nxirret nga një fjalor i plotë me frekuenca, që nuk ruhet në git. Kush e ka te `data/words_frequency.txt`, e rindërton listën vetë me dev/build (`scripts/lojra-data.mjs`). Fjalët e menduara nuk dërgohen në shfletues: kontrollet bëhen te dy Cloudflare Functions nën `/lojra/api/`. Rezultatet dhe seritë ruhen vetëm në shfletues (IndexedDB).
+
+> [!IMPORTANT]
+> Në prodhim duhet vendosur `LOJRA_SECRET` te mjedisi i Cloudflare Pages, përndryshe pikat `/lojra/api/*` kthejnë gabim. Kodi është publik, ndaj pa sekretin kushdo do të mund të llogariste përgjigjet e ditëve në vijim. Në zhvillim përdoret një vlerë e paracaktuar.
+
 ## 🤝 Si mund të ndihmoj?
 
 Qëllimi i nismës është të dixhitalizojë veprat e shkrimtarëve që janë në domenin publik. Çdokush mund të ndihmojë — nuk duhet të jesh programues.
@@ -241,7 +255,7 @@ Kjo është e vetmja provë që kërkohet para se një vepër të hyjë këtu. N
 
 Ky repozitor përmban gjithçka që duhet për të ndërtuar [fletoret.com](https://fletoret.com): kodin, tekstet, imazhet dhe skriptet.
 
-**Teknologjitë:** [SvelteKit 2](https://kit.svelte.dev) + [Svelte 5](https://svelte.dev) · TypeScript · Sass · [markdown-it](https://github.com/markdown-it/markdown-it) · [Vite 7](https://vite.dev) · [Cloudflare Pages](https://pages.cloudflare.com). Faqja është plotësisht e para-ndërtuar (*prerendered*) — s'ka server, s'ka bazë të dhënash: Markdown-i hyn, HTML statik dhe EPUB dalin.
+**Teknologjitë:** [SvelteKit 2](https://kit.svelte.dev) + [Svelte 5](https://svelte.dev) · TypeScript · Sass · [markdown-it](https://github.com/markdown-it/markdown-it) · [Vite 7](https://vite.dev) · [Cloudflare Pages](https://pages.cloudflare.com). Faqja është e para-ndërtuar (*prerendered*) dhe s'ka bazë të dhënash: Markdown-i hyn, HTML statik dhe EPUB dalin. I vetmi kod që punon në server janë pikat `/lojra/api/*` të [lojërave](#-lojra-me-fjalë), si Cloudflare Functions.
 
 **Kërkesat:** Node.js `20.19+` ose `22.12+`.
 
@@ -283,7 +297,8 @@ autore/            tekstet e veprave, sipas autorit — index.json është regji
 blog/              artikujt e blogut (Markdown)
 faq/               pyetjet e shpeshta, të shfaqura në faqen kryesore
 src/lib/           komponentët Svelte, përpunuesi i Markdown-it, leximi i të dhënave
-src/routes/        faqet: /, /[autori]/[libri]/[kapitulli], /blog, /copeza, /ocr
+src/lib/server/    kod vetëm për serverin: lista e fjalëve dhe përgjigjet e lojërave
+src/routes/        faqet: /, /[autori]/[libri]/[kapitulli], /blog, /copeza, /lojra, /ocr
 static/            imazhet (portrete, kopertina), fontet, ligji 35/2016
 scripts/           mjete ndihmëse: wrap, kopertina, portrete, EPUB, pamje ndarjeje, verifikim publikimi
 data-pipeline/     nga një URL e BKSH Dixhitale te Markdown-i në autore/ (Python)

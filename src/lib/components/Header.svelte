@@ -1,6 +1,8 @@
 <script lang="ts">
   import MoonIcon from '#lib/icons/MoonIcon.svelte';
   import SunIcon from '#lib/icons/SunIcon.svelte';
+  import MenuIcon from '#lib/icons/MenuIcon.svelte';
+  import { page } from '$app/state';
   import { chooseTheme, getAndLoadTheme } from '#lib/theme.js';
   interface Props {
     borderBottom?: boolean;
@@ -9,7 +11,16 @@
 
   let { borderBottom = true, bgSecondary = false }: Props = $props();
 
-  let showTOC = false;
+  let menuOpen = $state(false);
+
+  const links = [
+    { href: '/lojra', label: 'Lojra' },
+    { href: '/blog', label: 'Blog' },
+  ];
+
+  function isActive(href: string) {
+    return page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
+  }
   let theme: string | undefined = $state(getAndLoadTheme());
 
   function switchTheme() {
@@ -25,6 +36,13 @@
   }
 </script>
 
+<svelte:window
+  onkeydown={(e) => e.key === 'Escape' && (menuOpen = false)}
+  onclick={(e) => {
+    if (menuOpen && !(e.target as Element).closest?.('.nav-menu')) menuOpen = false;
+  }}
+/>
+
 <header
   class:border-bottom={borderBottom}
   class:bg-primary-glassy={!bgSecondary}
@@ -35,9 +53,27 @@
       <a class="link" href="/">Fletoret</a>
     </section>
 
-    <section class="nav-items">
-      <a class="link" href="/blog">Blog</a>
-      <button id="theme-icon" onclick={switchTheme}>
+    <section class="nav-items nav-menu">
+      <nav class="links" class:open={menuOpen} id="site-menu" aria-label="Menyja">
+        {#each links as link (link.href)}
+          <a
+            class="link"
+            aria-current={isActive(link.href) ? 'page' : undefined}
+            href={link.href}
+            onclick={() => (menuOpen = false)}>{link.label}</a
+          >
+        {/each}
+      </nav>
+      <button
+        class="menu-toggle"
+        onclick={() => (menuOpen = !menuOpen)}
+        aria-expanded={menuOpen}
+        aria-controls="site-menu"
+        aria-label="Menyja"
+      >
+        <div class="icon"><MenuIcon /></div>
+      </button>
+      <button id="theme-icon" onclick={switchTheme} aria-label="Ndrysho temën">
         <div class="icon">
           {#if theme === 'dark'}
             <SunIcon />
@@ -129,6 +165,16 @@
     background-color: var(--bg-secondary);
   }
 
+  .links {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+
   .border-bottom {
     border-bottom: solid 1px var(--border-color);
   }
@@ -138,6 +184,32 @@
       max-width: 100%;
       padding-left: var(--spacing-xxl);
       padding-right: var(--spacing-xxl);
+    }
+
+    .menu-toggle {
+      display: flex;
+    }
+
+    .links {
+      display: none;
+      position: absolute;
+      top: calc(100% + var(--spacing-sm));
+      right: var(--spacing-xxl);
+      flex-direction: column;
+      align-items: stretch;
+      min-width: 11rem;
+      padding: var(--spacing-sm);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      background-color: var(--bg-primary);
+    }
+
+    .links.open {
+      display: flex;
+    }
+
+    .nav-items .links .link {
+      padding: var(--spacing-lg);
     }
   }
 </style>

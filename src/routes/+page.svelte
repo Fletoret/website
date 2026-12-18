@@ -145,6 +145,7 @@
           <a href="/kopertina" class="muted">→ Krijo kopertina</a>
           <a href="/social-images" class="muted">→ Imazhe sociale</a>
           <a href="/copeza" class="muted">→ Copëza</a>
+          <a href="/lojra" class="muted">→ Lojra me fjalë</a>
         </nav>
         <SocialMedia />
       </div>

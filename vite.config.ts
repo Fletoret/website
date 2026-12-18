@@ -5,6 +5,7 @@ import type { Plugin, HmrContext } from 'vite';
 import { writeFileSync } from 'node:fs';
 import { getRedirects, renderRedirects } from './src/lib/redirects.ts';
 import { buildAllEpubs } from './scripts/epub.mjs';
+import { buildLojraData } from './scripts/lojra-data.mjs';
 // import { imagetools } from 'vite-imagetools';
 
 function ReloadOnContentChangePlugin(): Plugin {
@@ -73,6 +74,22 @@ function EpubPlugin(): Plugin {
   };
 }
 
+/**
+ * Extract the word list the /lojra game endpoints check answers against into
+ * src/lib/server/lojra/generated/, where it is bundled into the server code
+ * only. Runs at dev and build start when the full list in data/ is present
+ * (it is kept out of git); otherwise the committed copy is used as is.
+ */
+function LojraDataPlugin(): Plugin {
+  return {
+    name: 'lojra-data',
+    buildStart() {
+      const count = buildLojraData();
+      if (count !== null) console.log(`lojra-data: ${count} words written for the word games`);
+    },
+  };
+}
+
 /** @type {import('vite').UserConfig} */
 const config = {
   plugins: [
@@ -89,15 +106,17 @@ const config = {
     ReloadOnContentChangePlugin(),
     CanonicalRedirectsPlugin(),
     EpubPlugin(),
+    LojraDataPlugin(),
     sveltekit({
       preprocess: vitePreprocess(),
       adapter: adapter({
         routes: {
-          // Site is fully prerendered, no routes need Cloudflare Functions.
-          // Using a non-matching pattern (/_nonexistent) because:
-          // - include: [] is not allowed (must have at least one route)
-          // - exclude: ['<all>'] expands to 480+ rules, exceeding _routes.json limits
-          include: ['/_nonexistent'],
+          // Site is fully prerendered; the only Cloudflare Functions are the
+          // word-game endpoints, which keep answers on the server. Listing them
+          // explicitly (rather than exclude: ['<all>'], which expands to 480+
+          // rules and exceeds the _routes.json limits) keeps every other
+          // request on static assets.
+          include: ['/lojra/api/*'],
           exclude: [],
         },
       }),

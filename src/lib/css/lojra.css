@@ -1,0 +1,24 @@
+/* Shared colours for the word games in /lojra. Olive marks a solved word or a
+   letter in the right place; rare (harder) words go deeper in light mode and
+   brighter in dark, so they always stand further from the page. */
+:root,
+html[data-theme='light'] {
+  --olive: #6f7d3c;
+  --olive-rare: #4a5524;
+  --olive-soft: color-mix(in srgb, var(--olive) 50%, var(--bg-primary));
+  --game-empty: color-mix(in srgb, var(--bg-secondary) 70%, var(--bg-primary));
+}
+
+html[data-theme='dark'] {
+  --olive: #a9b56e;
+  --olive-rare: #d2dc9f;
+  --olive-soft: color-mix(in srgb, var(--olive) 45%, var(--bg-primary));
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) {
+    --olive: #a9b56e;
+    --olive-rare: #d2dc9f;
+    --olive-soft: color-mix(in srgb, var(--olive) 45%, var(--bg-primary));
+  }
+}

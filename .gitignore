@@ -25,3 +25,6 @@ tmp
 iiif-downloads
 output.json
 output.txt
+# Full word-frequency list; only the filtered copy in
+# src/lib/server/lojra/generated/ is committed — see scripts/lojra-data.mjs
+/data/words_frequency.txt

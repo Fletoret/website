@@ -33,6 +33,9 @@ export async function GET() {
   add('', 'weekly', 1);
   add('blog', 'weekly', 0.6);
   add('copeza', 'monthly', 0.4);
+  add('lojra', 'weekly', 0.5);
+  add('lojra/fjale', 'daily', 0.5);
+  add('lojra/fjala', 'daily', 0.5);
 
   const authorsIndex = getAuthorsIndex();
 
