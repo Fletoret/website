@@ -192,6 +192,12 @@
     if (i !== undefined) pick(i);
   }
 
+  /** Rows of at most three letters, split evenly: 4 → 2+2, 5 → 3+2, 6 → 3+3. */
+  function rowsOf(items: number[]): number[][] {
+    const first = Math.ceil(items.length / Math.ceil(items.length / 3));
+    return [items.slice(0, first), items.slice(first)].filter((r) => r.length);
+  }
+
   function shuffle() {
     const next = [...order];
     for (let i = next.length - 1; i > 0; i--) {
@@ -410,15 +416,15 @@
         {typed || correct || revealed}
       </p>
 
-      <div
-        class="letters"
-        class:hidden={paused}
-        style="--cols: {round.letters.length === 4 ? 2 : 3}"
-      >
-        {#each order as i (i)}
-          <button class="letter" class:used={picked.includes(i)} onclick={() => pick(i)}>
-            {round.letters[i]}
-          </button>
+      <div class="letters" class:hidden={paused}>
+        {#each rowsOf(order) as row, r (r)}
+          <div class="letter-row">
+            {#each row as i (i)}
+              <button class="letter" class:used={picked.includes(i)} onclick={() => pick(i)}>
+                {round.letters[i]}
+              </button>
+            {/each}
+          </div>
         {/each}
       </div>
 
@@ -947,8 +953,14 @@
   }
 
   .letters {
-    display: grid;
-    grid-template-columns: repeat(var(--cols, 3), 4.5rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-md);
+  }
+
+  .letter-row {
+    display: flex;
     justify-content: center;
     gap: var(--spacing-md);
   }
