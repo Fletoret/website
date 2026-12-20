@@ -1,5 +1,5 @@
 import { lengthOf, TARGET_COUNT } from '#lib/lojra/shared.js';
-import { lexicon, seeded, wordsOfLength } from './fjalor.js';
+import { answerWords, hintFor, lexicon, seeded } from './fjalor.js';
 
 /** Word lengths per round: the puzzle gets longer as it goes. */
 const LENGTHS = [...Array(8).fill(4), ...Array(8).fill(5), ...Array(7).fill(6)] as number[];
@@ -27,7 +27,7 @@ export function fjalePuzzle(id: string): Round[] {
 
   const rand = seeded('fjale', id);
   const pools = new Map(
-    [...new Set(LENGTHS)].map((len) => [len, wordsOfLength(len, TARGET_FREQ)] as const),
+    [...new Set(LENGTHS)].map((len) => [len, answerWords(len, TARGET_FREQ)] as const),
   );
   const used = new Set<string>();
 
@@ -64,4 +64,14 @@ export function checkFjale(id: string, round: number, word: string) {
   const entry = lexicon().byWord.get(word);
   if (!entry) return { ok: false };
   return { ok: true, rare: entry.freq < RARE_FREQ };
+}
+
+export function fjaleHint(id: string, round: number, level: number) {
+  const r = fjalePuzzle(id)[round];
+  return r ? hintFor(r.target, level) : null;
+}
+
+/** Giving up on a round reveals its intended word. */
+export function fjaleReveal(id: string, round: number): string | null {
+  return fjalePuzzle(id)[round]?.target ?? null;
 }

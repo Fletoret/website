@@ -1,12 +1,12 @@
 import { MAX_GUESSES, WORD_LENGTH, type FjalaResult, type Mark } from '#lib/lojra/shared.js';
-import { lexicon, seeded, wordsOfLength } from './fjalor.js';
+import { answerWords, hintFor, lexicon, seeded } from './fjalor.js';
 
 const ANSWER_FREQ = 500;
 
 let pool: string[] | undefined;
 
 function answerFor(id: string): string {
-  pool ??= wordsOfLength(WORD_LENGTH, ANSWER_FREQ)
+  pool ??= answerWords(WORD_LENGTH, ANSWER_FREQ)
     .map((w) => w.word)
     .sort();
   return pool[Math.floor(seeded('fjala', id)() * pool.length)];
@@ -52,4 +52,8 @@ export function scoreFjala(id: string, guesses: string[]): FjalaResult {
   }
 
   return marks.length >= MAX_GUESSES ? { marks, answer } : { marks };
+}
+
+export function fjalaHint(id: string, level: number) {
+  return hintFor(answerFor(id), level);
 }

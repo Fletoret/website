@@ -3,7 +3,7 @@
   import '#lib/css/lojra.css';
   import CONFIG from '#lib/config.js';
   import { onMount } from 'svelte';
-  import { IconBackspace, IconHelp } from '@tabler/icons-svelte';
+  import { IconBackspace, IconBulb, IconHelp } from '@tabler/icons-svelte';
   import { results, saveResult, stats, type Stats } from '#lib/lojra/historia.js';
   import {
     isPractice,
@@ -13,8 +13,10 @@
     KEYBOARD,
     LETTERS,
     MAX_GUESSES,
+    MAX_HINT,
     WORD_LENGTH,
     type FjalaResult,
+    type Hint,
     type Mark,
   } from '#lib/lojra/shared.js';
 
@@ -35,6 +37,9 @@
   let copied = $state(false);
   let showIntro = $state(false);
   let record = $state<Stats | null>(null);
+  let hint = $state<Hint | null>(null);
+  let hintLevel = $state(0);
+  let hinting = $state(false);
   const PRACTICE_KEY = 'fjala:praktike';
   const practice = $derived(isPractice(id));
   let messageTimer: ReturnType<typeof setTimeout> | undefined;
@@ -69,7 +74,7 @@
   );
 
   function save() {
-    localStorage.setItem(`fjala:v2:${id}`, JSON.stringify({ guesses }));
+    localStorage.setItem(`fjala:v2:${id}`, JSON.stringify({ guesses, hints: hintLevel }));
   }
 
   function flash(text: string, ms = 1600) {
@@ -101,6 +106,31 @@
     });
     if (!res.ok) throw new Error(String(res.status));
     return res.json();
+  }
+
+  async function fetchHint(level: number): Promise<Hint> {
+    const res = await fetch('/lojra/api/fjala', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ data: id, ndihme: level }),
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+  }
+
+  /** First a short definition, then the first letter too. */
+  async function askHint() {
+    if (!ready || done || hinting || hintLevel >= MAX_HINT) return;
+    hinting = true;
+    try {
+      hint = await fetchHint(hintLevel + 1);
+      hintLevel += 1;
+      save();
+    } catch {
+      flash('Pa lidhje. Provo sërish.');
+    } finally {
+      hinting = false;
+    }
   }
 
   async function finish() {
@@ -193,7 +223,10 @@
     revealRow = -1;
     record = null;
     message = '';
+    hint = null;
+    hintLevel = 0;
     let saved: string[] = [];
+    let savedHints = 0;
     try {
       const raw = JSON.parse(localStorage.getItem(`fjala:v2:${id}`) ?? 'null');
       if (Array.isArray(raw?.guesses)) {
@@ -201,6 +234,7 @@
           .filter((g: unknown) => typeof g === 'string' && lengthOf(g) === WORD_LENGTH)
           .slice(0, MAX_GUESSES);
       }
+      if (Number.isInteger(raw?.hints)) savedHints = Math.min(MAX_HINT, Math.max(0, raw.hints));
     } catch {
       // Unreadable progress just means a fresh start.
     }
@@ -220,11 +254,20 @@
         return false;
       }
     }
+    if (savedHints && !done) {
+      hint = await fetchHint(savedHints).catch(() => null);
+      if (hint) hintLevel = savedHints;
+    }
     ready = true;
     return true;
   }
 
-  /** A fresh random word, for after the daily one is done. */
+  async function daily() {
+    localStorage.removeItem(PRACTICE_KEY);
+    await load(todayId());
+  }
+
+  /** A fresh random word; the daily one keeps its progress. */
   async function newRound() {
     const next = practiceId();
     localStorage.setItem(PRACTICE_KEY, next);
@@ -256,13 +299,36 @@
 
 <main>
   <div class="game">
+    <div class="modes">
+      {#if practice}
+        <button class="mode-btn" onclick={daily}>Loja e ditës</button>
+      {:else}
+        <span class="mode">Loja e ditës</span>
+      {/if}
+      <button class="mode-btn primary" onclick={newRound}>Lojë e re</button>
+    </div>
+
     <div class="top">
       <button class="ctl" onclick={() => (showIntro = true)} aria-label="Si luhet" aria-keyshortcuts="?" data-tip="Si luhet · ?">
         <IconHelp size={22} stroke={1.5} />
       </button>
       <p class="message" aria-live="polite">{message}</p>
-      <span class="mode">{practice ? 'Stërvitje' : ''}</span>
+      <button
+        class="ctl hint-btn"
+        onclick={askHint}
+        disabled={!ready || done || hinting || hintLevel >= MAX_HINT}
+        aria-label="Ndihmë"
+        data-tip="Ndihmë"
+      >
+        <IconBulb size={22} stroke={1.5} />
+      </button>
     </div>
+
+    {#if hint && !done}
+      <p class="hint" aria-live="polite">
+        {hint.hint}{#if hint.first}<span class="first">Fillon me <strong>{hint.first}</strong></span>{/if}
+      </p>
+    {/if}
 
     <div class="board" aria-label="Provat">
       {#each rows as row, r (r)}
@@ -367,6 +433,10 @@
         >
         <span><strong>D</strong> nuk është fare në fjalë.</span>
       </li>
+      <li>
+        <span class="demo"><IconBulb size={22} stroke={1.5} /></span>
+        <span>Ngece? Ndihma të jep një përkufizim të shkurtër, pastaj shkronjën e parë.</span>
+      </li>
     </ol>
     <button class="btn start" onclick={closeIntro}>Fillo</button>
   </div>
@@ -376,6 +446,62 @@
   main {
     display: flex;
     flex-direction: column;
+    overflow-x: clip;
+  }
+
+  .modes {
+    width: 100%;
+    max-width: 330px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: calc(-1 * var(--spacing-lg));
+  }
+
+  .mode-btn {
+    cursor: pointer;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .mode-btn.primary {
+    color: var(--link-primary);
+  }
+
+  .mode-btn:hover {
+    background-color: var(--bg-secondary);
+  }
+
+  .top .hint-btn {
+    justify-self: end;
+    grid-column: 3;
+  }
+
+  .ctl:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .hint {
+    max-width: 330px;
+    margin: calc(-1 * var(--spacing-md)) 0 0;
+    text-align: center;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    text-wrap: balance;
+  }
+
+  .first {
+    display: block;
+    margin-top: var(--spacing-sm);
+  }
+
+  .first strong {
+    color: var(--text-primary);
+    text-transform: uppercase;
   }
 
   .game,
@@ -405,7 +531,7 @@
   }
 
   .mode {
-    justify-self: end;
+    padding: var(--spacing-sm) var(--spacing-md);
     font-size: var(--text-sm);
     font-weight: 600;
     letter-spacing: 0.16em;
@@ -515,6 +641,12 @@
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.15s ease;
+  }
+
+  @media (hover: none) {
+    [data-tip]::after {
+      display: none;
+    }
   }
 
   @media (hover: hover) {

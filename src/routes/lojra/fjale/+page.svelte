@@ -6,6 +6,8 @@
   import {
     IconArrowsShuffle,
     IconBackspace,
+    IconBulb,
+    IconFlag,
     IconHelp,
     IconPlayerPause,
     IconPlayerPlay,
@@ -14,8 +16,10 @@
     isPractice,
     practiceId,
     todayId,
+    MAX_HINT,
     TARGET_COUNT,
     type FjaleCheck,
+    type Hint,
     type FjalePuzzle,
   } from '#lib/lojra/shared.js';
   import { results, saveResult, stats, type Stats } from '#lib/lojra/historia.js';
@@ -23,11 +27,14 @@
   interface Found {
     word: string;
     rare: boolean;
+    /** Given up on: the word was revealed, not found. */
+    skipped?: boolean;
   }
 
   interface Saved {
     found: Found[];
     seconds: number;
+    hints?: number;
   }
 
   const description =
@@ -46,6 +53,10 @@
   let correct = $state('');
   let showIntro = $state(false);
   let record = $state<Stats | null>(null);
+  let hint = $state<Hint | null>(null);
+  let hintLevel = $state(0);
+  let hintsUsed = $state(0);
+  let revealed = $state('');
   let correctTimer: ReturnType<typeof setTimeout> | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -56,9 +67,10 @@
   const typed = $derived(round ? picked.map((i) => round.letters[i]).join('') : '');
   // Storage keys keep the game's original name so the intro flag survives.
   const key = $derived(`rrenje:v4:${puzzle?.id}`);
+  const skipped = $derived(found.filter((f) => f.skipped).length);
 
   function save() {
-    localStorage.setItem(key, JSON.stringify({ found, seconds } satisfies Saved));
+    localStorage.setItem(key, JSON.stringify({ found, seconds, hints: hintsUsed } satisfies Saved));
   }
 
   function tick() {
@@ -70,6 +82,8 @@
 
   function resetRound() {
     picked = [];
+    hint = null;
+    hintLevel = 0;
     order = round ? round.letters.map((_, i) => i) : [];
   }
 
@@ -93,15 +107,11 @@
     const word = typed;
     checking = true;
     try {
-      const res = await fetch('/lojra/api/fjale', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ data: puzzle.id, raundi: found.length, fjala: word }),
-      });
-      const result: FjaleCheck = res.ok ? await res.json() : { ok: false };
+      const result: FjaleCheck = await post({ fjala: word }).catch(() => ({ ok: false }));
       if (!result.ok) return reject();
       found = [...found, { word, rare: !!result.rare }];
       correct = word;
+      revealed = '';
       clearTimeout(correctTimer);
       correctTimer = setTimeout(() => (correct = ''), 700);
       resetRound();
@@ -114,9 +124,56 @@
     }
   }
 
+  async function post(body: Record<string, unknown>) {
+    const res = await fetch('/lojra/api/fjale', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ data: puzzle?.id, raundi: found.length, ...body }),
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+  }
+
+  /** First a short definition, then the first letter too. */
+  async function askHint() {
+    if (!round || paused || checking || hintLevel >= MAX_HINT) return;
+    checking = true;
+    try {
+      hint = await post({ ndihme: hintLevel + 1 });
+      hintLevel += 1;
+      hintsUsed += 1;
+      save();
+    } catch {
+      // No connection: the button just does nothing this time.
+    } finally {
+      checking = false;
+    }
+  }
+
+  /** Give up on this round: show the word and move on. */
+  async function skip() {
+    if (!round || paused || checking) return;
+    checking = true;
+    try {
+      const { word } = (await post({ kaloj: true })) as { word: string };
+      found = [...found, { word, rare: false, skipped: true }];
+      revealed = word;
+      correct = '';
+      clearTimeout(correctTimer);
+      correctTimer = setTimeout(() => (revealed = ''), 1400);
+      resetRound();
+      save();
+      if (found.length >= TARGET_COUNT) await finish();
+    } catch {
+      // No connection: stay on the round.
+    } finally {
+      checking = false;
+    }
+  }
+
   async function finish() {
     if (!puzzle) return;
-    await saveResult({ game: 'fjale', id: puzzle.id, won: true, score: seconds, finishedAt: Date.now() });
+    await saveResult({ game: 'fjale', id: puzzle.id, won: skipped === 0, score: seconds, finishedAt: Date.now() });
     if (practice) {
       localStorage.removeItem(key);
       localStorage.removeItem(PRACTICE_KEY);
@@ -145,7 +202,7 @@
   }
 
   async function share() {
-    const marks = found.map((f) => (f.rare ? '🟢' : '🟩'));
+    const marks = found.map((f) => (f.skipped ? '⬜' : f.rare ? '🟢' : '🟩'));
     const rows = [0, 8, 16].map((i) => marks.slice(i, i + 8).join('')).join('\n');
     const label = practice ? 'stërvitje' : puzzle?.id;
     const text = `23 fjalë ${label} · ${seconds}s\n${rows}\n${CONFIG.info.base_url}/lojra/fjale/`;
@@ -195,7 +252,12 @@
     }
     found = [];
     seconds = 0;
+    hintsUsed = 0;
     paused = false;
+    correct = '';
+    revealed = '';
+    record = null;
+    loadError = false;
     try {
       const saved = JSON.parse(localStorage.getItem(`rrenje:v4:${p.id}`) ?? 'null') as Partial<Saved> | null;
       if (Array.isArray(saved?.found)) {
@@ -204,11 +266,12 @@
         for (const f of saved.found) {
           const letters = p.rounds[ok.length];
           if (!letters || typeof f?.word !== 'string' || !sameLetters(f.word, letters)) break;
-          ok.push({ word: f.word, rare: !!f.rare });
+          ok.push({ word: f.word, rare: !!f.rare, skipped: !!f.skipped });
         }
         found = ok;
       }
       if (Number.isFinite(saved?.seconds)) seconds = saved!.seconds!;
+      if (Number.isFinite(saved?.hints)) hintsUsed = saved!.hints!;
     } catch {
       // Unreadable progress just means a fresh start.
     }
@@ -218,20 +281,25 @@
     return true;
   }
 
-  /** A fresh puzzle of random words, for after the daily one is done. */
+  /** A fresh puzzle of random words; the daily one keeps its progress. */
   async function newRound() {
     const id = practiceId();
     localStorage.setItem(PRACTICE_KEY, id);
     await load(id);
   }
 
+  async function daily() {
+    localStorage.removeItem(PRACTICE_KEY);
+    await load(todayId());
+  }
+
   onMount(async () => {
     showIntro = !localStorage.getItem('rrenje:intro');
+    timer = setInterval(tick, 1000);
     if (!(await load(todayId()))) return;
     // Daily done: pick an unfinished practice round back up, if there is one.
     const active = localStorage.getItem(PRACTICE_KEY);
     if (done && active && isPractice(active)) await load(active);
-    timer = setInterval(tick, 1000);
   });
 
   onDestroy(() => clearInterval(timer));
@@ -253,15 +321,21 @@
 
 <main>
   <div class="game">
-    {#if practice && !done}
-      <p class="mode">Stërvitje</p>
-    {/if}
+    <div class="modes">
+      {#if practice}
+        <button class="mode-btn" onclick={daily}>Loja e ditës</button>
+      {:else}
+        <span class="mode">Loja e ditës</span>
+      {/if}
+      <button class="mode-btn primary" onclick={newRound}>Lojë e re</button>
+    </div>
     <div class="grid" aria-label="{found.length} nga {TARGET_COUNT} fjalë">
       {#each { length: TARGET_COUNT } as _, i (i)}
         <span
           class="square"
           class:filled={i < found.length}
           class:rare={!!found[i]?.rare}
+          class:skipped={!!found[i]?.skipped}
           class:correct={!!correct && i === found.length - 1}
           title={found[i]?.word ?? ''}
         ></span>
@@ -301,7 +375,15 @@
       <div class="end">
         <p class="end-label">{practice ? 'Stërvitje' : 'Loja e ditës'}</p>
         <p class="end-time">{seconds}<small>s</small></p>
-        <p class="words">{found.map((f) => f.word).join(' · ')}</p>
+        {#if skipped || hintsUsed}
+          <p class="end-note">
+            {#if skipped}{skipped} të kaluara{/if}{#if skipped && hintsUsed} · {/if}{#if hintsUsed}{hintsUsed}
+              {hintsUsed === 1 ? 'ndihmë' : 'ndihma'}{/if}
+          </p>
+        {/if}
+        <p class="words">
+          {#each found as f, i (i)}{#if i}{' · '}{/if}<span class:skipped-word={f.skipped}>{f.word}</span>{/each}
+        </p>
         {#if record}
           <dl class="stats">
             <div><dt>Luajtur</dt><dd>{record.played}</dd></div>
@@ -318,16 +400,44 @@
         {/if}
       </div>
     {:else if round}
-      <p class="typed" class:shake class:correct={!!correct && !typed} aria-live="polite">
-        {typed || correct}
+      <p
+        class="typed"
+        class:shake
+        class:correct={!!correct && !typed}
+        class:revealed={!!revealed && !typed}
+        aria-live="polite"
+      >
+        {typed || correct || revealed}
       </p>
 
-      <div class="letters" class:hidden={paused}>
+      <div
+        class="letters"
+        class:hidden={paused}
+        style="--cols: {round.letters.length === 4 ? 2 : 3}"
+      >
         {#each order as i (i)}
           <button class="letter" class:used={picked.includes(i)} onclick={() => pick(i)}>
             {round.letters[i]}
           </button>
         {/each}
+      </div>
+
+      <div class="help" class:hidden={paused}>
+        <p class="hint" aria-live="polite">
+          {#if hint}
+            {hint.hint}{#if hint.first}<span class="first">Fillon me <strong>{hint.first}</strong></span>{/if}
+          {/if}
+        </p>
+        <div class="help-actions">
+          <button class="btn btn-sm" onclick={askHint} disabled={checking || hintLevel >= MAX_HINT}>
+            <IconBulb size={18} stroke={1.5} />
+            {hintLevel === 0 ? 'Ndihmë' : 'Edhe një'}
+          </button>
+          <button class="btn btn-sm" onclick={skip} disabled={checking}>
+            <IconFlag size={18} stroke={1.5} />
+            Kaloje
+          </button>
+        </div>
       </div>
     {:else if loadError}
       <p class="status">Loja nuk u ngarkua. Kontrollo lidhjen dhe provo sërish.</p>
@@ -356,6 +466,10 @@
       <li>
         <span class="demo"><span class="sq filled"></span><span class="sq rare"></span><span class="sq"></span></span>
         <span>Gjej {TARGET_COUNT} fjalë sa më shpejt. Fjalët e rralla ngjyrosen ndryshe.</span>
+      </li>
+      <li>
+        <span class="demo"><IconBulb size={22} stroke={1.5} /><IconFlag size={22} stroke={1.5} /></span>
+        <span>Ngece? Kërko një ndihmë, ose kaloje fjalën dhe vazhdo.</span>
       </li>
     </ol>
     <button class="btn start" onclick={closeIntro}>Fillo</button>
@@ -396,6 +510,99 @@
   main {
     display: flex;
     flex-direction: column;
+    overflow-x: clip;
+  }
+
+  .modes {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0 0 var(--spacing-xl);
+  }
+
+  .modes .mode {
+    margin: 0;
+  }
+
+  .mode-btn {
+    cursor: pointer;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .mode-btn.primary {
+    color: var(--link-primary);
+  }
+
+  .mode-btn:hover {
+    background-color: var(--bg-secondary);
+  }
+
+  .square.filled.skipped {
+    background-color: transparent;
+    border: 1px dashed color-mix(in srgb, var(--text-secondary) 60%, transparent);
+  }
+
+  .skipped-word {
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--text-secondary) 50%, transparent);
+  }
+
+  .typed.revealed {
+    color: var(--text-secondary);
+  }
+
+  .help {
+    width: 100%;
+    margin-top: var(--spacing-xxl);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-lg);
+  }
+
+  .help.hidden {
+    visibility: hidden;
+  }
+
+  .hint {
+    min-height: 1.5em;
+    margin: 0;
+    max-width: 22rem;
+    text-align: center;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    text-wrap: balance;
+  }
+
+  .first {
+    display: block;
+    margin-top: var(--spacing-sm);
+  }
+
+  .first strong {
+    color: var(--text-primary);
+    text-transform: uppercase;
+  }
+
+  .help-actions {
+    display: flex;
+    gap: var(--spacing-md);
+  }
+
+  .help-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+  }
+
+  .help-actions .btn:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 
   .mode,
@@ -687,6 +894,12 @@
     transition: opacity 0.15s ease;
   }
 
+  @media (hover: none) {
+    [data-tip]::after {
+      display: none;
+    }
+  }
+
   @media (hover: hover) {
     [data-tip]:hover::after {
       opacity: 1;
@@ -734,11 +947,10 @@
   }
 
   .letters {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 3), 4.5rem);
     justify-content: center;
     gap: var(--spacing-md);
-    max-width: 15rem;
   }
 
   .letters.hidden {

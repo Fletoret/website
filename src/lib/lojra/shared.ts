@@ -56,3 +56,12 @@ export interface FjalaResult {
   /** Only sent once all guesses are used up without a win. */
   answer?: string;
 }
+
+export interface Hint {
+  /** A short definition with the word blanked out. */
+  hint: string;
+  /** The first letter, once a second hint is asked for. */
+  first?: string;
+}
+
+export const MAX_HINT = 2;
