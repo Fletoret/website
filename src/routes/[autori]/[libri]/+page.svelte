@@ -165,9 +165,13 @@
     gap: var(--spacing-xxl);
 
     h1 {
-      font-family: var(--serif-display);
+      font-family: var(--sans-heading);
+      font-weight: 600;
       margin: 0;
-      font-size: var(--text-2xl);
+      font-size: clamp(var(--text-xl), 1.4rem + 1vw, var(--text-2xl));
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      text-wrap: balance;
       /* Trim the space above the capitals, so the title starts exactly at the
          cover's top edge (browsers without text-box keep the old spacing). */
       text-box: trim-start cap alphabetic;

@@ -13,7 +13,7 @@
           {CONFIG.info.title}
         </a>
         <p class="tagline">
-          Vepra letrare në shqip — të plota, falas, në domenin publik.
+          Vepra letrare në shqip&nbsp;— të plota, falas, në domenin publik.
         </p>
       </div>
 
@@ -60,8 +60,10 @@
   }
 
   .wordmark {
-    font-family: var(--serif-display);
-    font-size: var(--text-xl);
+    font-family: var(--sans-heading);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-size: var(--text-lg2);
     line-height: 1;
     color: var(--text-primary);
     text-decoration: none;

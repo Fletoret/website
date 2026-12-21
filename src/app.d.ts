@@ -5,7 +5,12 @@ declare global {
     // interface Error {}
     // interface Locals {}
     // interface PageData {}
-    // interface Platform {}
+    interface Platform {
+      env?: {
+        /** Seeds the daily word games in /lojra; keeps answers unpredictable. */
+        LOJRA_SECRET?: string;
+      };
+    }
   }
 }
 

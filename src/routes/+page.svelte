@@ -16,6 +16,16 @@
 
   const year = new Date().getFullYear();
 
+  // The title page's imprint line: counted, never hard-coded, so it can't
+  // drift from the catalogue. Unpublished authors and language editions don't
+  // count.
+  let published = $derived(
+    [...data.authorsIndex].filter(([, a]) => a.progressState && a.progressState !== 'missing'),
+  );
+  let worksCount = $derived(
+    published.reduce((n, [, a]) => n + (a.books ?? []).filter((b) => !b.editionOf).length, 0),
+  );
+
   const homeDescription = `${CONFIG.info.misioni} Lexoji online ose shkarkoji falas si e-book (EPUB). Albanian classics to read online or download as free EPUB ebooks.`;
 
   let faqSchema = $derived({
@@ -93,11 +103,17 @@
       <p class="lede">
         {CONFIG.info.misioni}
       </p>
+      <p class="imprint">
+        <!-- Phrases stay whole and each "·" clings to the phrase before it, so a
+             wrap never starts a line with a dot. -->
+        <span>{published.length} shkrimtarë</span>&nbsp;· <span>{worksCount} vepra</span>&nbsp;·
+        <span>Shkarko falas si EPUB</span>
+      </p>
     </div>
   </section>
 
   <section class="authors-wrapper">
-    <div class="container-lg panel">
+    <div class="container panel">
       <div class="block-heading">
         <p class="eyebrow">Shkrimtarë</p>
         <!-- nbsp keeps the em dash from starting a line when the lead wraps. -->
@@ -145,6 +161,7 @@
           <a href="/kopertina" class="muted">→ Krijo kopertina</a>
           <a href="/social-images" class="muted">→ Imazhe sociale</a>
           <a href="/copeza" class="muted">→ Copëza</a>
+          <a href="/lojra" class="muted">→ Lojra me fjalë</a>
         </nav>
         <SocialMedia />
       </div>
@@ -189,9 +206,14 @@
   }
 
   /* ---------- Hero ---------- */
+  /* Sized by its content, not the viewport: the catalogue is what people
+     came for, so it starts above the fold. */
+  /* Room above and below so the name and mission read as the page's
+     opening, not a strip squeezed under the bar; the authors section adds
+     its own 80px on top of the bottom padding. */
   .hero {
-    min-height: 52vh;
-    padding-top: var(--spacing-2xxl);
+    min-height: 0;
+    padding-top: var(--spacing-3xxl);
     padding-bottom: var(--spacing-2xxl);
   }
   .hero-content {
@@ -215,23 +237,33 @@
   }
   .title {
     color: var(--text-primary);
-    font-family: var(--serif-display);
-    font-size: clamp(3.75rem, 11vw, 6.25rem);
-    font-weight: 400;
-    line-height: 0.92;
-    letter-spacing: -0.035em;
+    font-family: var(--sans-heading);
+    font-size: clamp(3rem, 8vw, 4.5rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.025em;
     margin: 0;
   }
   .lede {
-    font-family: var(--serif);
-    font-size: var(--text-lg2);
+    font-family: var(--sans-serif);
+    font-size: var(--text-lg);
     line-height: 1.55;
-    font-weight: 420;
+    font-weight: 400;
     max-width: 32rem;
     margin: var(--spacing-xl) auto 0;
     color: var(--text-secondary);
     letter-spacing: -0.01em;
     text-wrap: balance;
+  }
+  .imprint {
+    margin: var(--spacing-xl) 0 0;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    font-variant-numeric: lining-nums tabular-nums;
+    text-wrap: balance;
+  }
+  .imprint span {
+    white-space: nowrap;
   }
 
   /* ---------- Shared section heading ---------- */
@@ -243,10 +275,10 @@
     margin-bottom: var(--spacing-sm);
   }
   .section-lead {
-    font-family: var(--serif);
-    font-size: var(--text-lg);
-    font-weight: 420;
-    letter-spacing: -0.01em;
+    font-family: var(--sans-serif);
+    font-size: var(--text-md);
+    font-weight: 400;
+    letter-spacing: -0.011em;
     line-height: 1.5;
     color: var(--text-secondary);
     margin: 0 auto;
@@ -255,25 +287,26 @@
   }
 
   /* ---------- Authors ---------- */
+  /* No tinted panel: the portraits sit straight on the page, captioned
+     underneath. */
   .authors-wrapper {
-    padding-inline: var(--spacing-xxl);
+    padding-inline: 0;
   }
   .authors-wrapper .panel {
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: var(--spacing-lg);
-    border-radius: var(--radius-2xxl);
-    background-color: var(--bg-secondary);
-    border: 1px solid var(--border-color);
     max-width: 100%;
-    padding: var(--spacing-2xxl) var(--spacing-2xxl) var(--spacing-3xxl);
   }
   .authors {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-2xxl);
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    column-gap: var(--spacing-xxl);
+    row-gap: var(--spacing-2xxl);
+    /* Top, not the utility class's centre: captions with and without life
+       years differ in height, and centring staggered the frames. */
+    align-items: start;
   }
 
   /* ---------- FAQ ---------- */
@@ -316,8 +349,10 @@
   .footer .wordmark {
     /* Keep the hit area on the word, not the whole column. */
     align-self: flex-start;
-    font-family: var(--serif-display);
-    font-size: var(--text-xl);
+    font-family: var(--sans-heading);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-size: var(--text-lg2);
     line-height: 1;
     color: var(--text-primary);
     text-decoration: none;
@@ -369,16 +404,16 @@
        left over by a viewport-height box. */
     .hero {
       min-height: 0;
-      padding-top: var(--spacing-3xxl);
-      padding-bottom: var(--spacing-2xxl);
+      padding-top: calc(var(--spacing-2xxl) + var(--spacing-lg));
+      padding-bottom: calc(var(--spacing-xxl) + var(--spacing-md));
     }
     .title {
-      /* Let the wordmark own the screen — the clamp floor was capping it at
-         60px on every phone, leaving the lede heavier than the H1. */
-      font-size: clamp(3.5rem, 22vw, 6.25rem);
+      /* Inter is far wider than the old display serif: 16vw keeps the
+         wordmark the hero's anchor without crowding the gutters. */
+      font-size: clamp(3rem, 16vw, 4.5rem);
     }
     .lede {
-      font-size: var(--text-lg);
+      font-size: var(--text-md);
       line-height: 1.5;
       max-width: 24rem;
       margin-top: var(--spacing-lg);
@@ -397,19 +432,10 @@
     }
 
     /* ---------- Authors ---------- */
-    /* The panel breaks out past the page gutter, but its 1px border means the
-       inset has to absorb the odd pixel for the cards to land on the gutter. */
-    .authors-wrapper {
-      padding-inline: calc(var(--gutter) - var(--spacing-lg) - 1px);
-    }
-    .authors-wrapper .panel {
-      padding: var(--spacing-xxl) var(--spacing-lg);
-      border-radius: var(--radius-xxl);
-    }
     .authors {
-      display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: var(--spacing-lg);
+      column-gap: var(--spacing-lg);
+      row-gap: var(--spacing-xxl);
     }
 
     /* ---------- FAQ ---------- */

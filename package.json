@@ -70,6 +70,7 @@
     }
   },
   "dependencies": {
+    "@fontsource-variable/inter-tight": "5.3.1",
     "@fontsource-variable/source-serif-4": "5.3.2",
     "@fontsource/alegreya-sans-sc": "5.3.1",
     "@fontsource/alegreya-sc": "5.3.1",

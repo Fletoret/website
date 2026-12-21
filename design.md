@@ -9,10 +9,11 @@ reading styles live in `src/lib/css/blog.css`.
 
 ## 1. What this site is
 
-A digital library of Albanian public-domain literature. The design is **warm paper
-and ink**: near-white but never white, near-black but never black, one accent
-colour, no chrome. Typography carries the hierarchy — not colour, borders, shadows,
-or gradients.
+A digital library of Albanian public-domain literature. The design is **flat,
+minimal and functional**: warm cream paper and near-black ink, one accent colour,
+Inter Tight for headings, Inter for the interface, and Source Serif for what is
+read at length: blog articles and the literary works. No shadows, halos, scrims or ornaments. Typography and spacing carry
+the hierarchy, not colour, borders or gradients.
 
 Three principles, in priority order:
 
@@ -31,22 +32,20 @@ Content language is Albanian (`sq_AL`). All UI strings are Albanian; diacritics
 
 ## 2. Typography
 
-Four faces, and the choice between them is **semantic, not decorative**:
+The rule: **serif for reading, Inter Tight for headings, Inter for everything else.**
 
 | Token | Face | Use it for |
 |---|---|---|
-| `--serif-display` | Instrument Serif | Display type: wordmark, page titles, post titles, book titles, card names, chapter headers |
-| `--serif` | Source Serif 4 Variable | Prose the reader *reads*: body copy, ledes, section leads, subtitles, blockquotes, blog list titles |
-| `--sans-serif` | InterVariable (400–600 only) | UI the reader *operates or scans*: nav, eyebrows, FAQ questions, dates, captions, tables, footnotes, breadcrumbs, buttons |
+| `--sans-heading` | Inter Tight Variable (self-hosted via `@fontsource-variable/inter-tight`) | Headings: homepage wordmark, page/post/book titles, author names, part headings, blog list titles, article `h2`–`h6`, footer wordmark |
+| `--sans-serif` | InterVariable (400–600 only, `static/fonts`) | UI and site copy: nav (header wordmark included), ledes, section leads, mastheads' subtitles and bylines, captions, dates, contents rows, buttons, FAQ, footers |
+| `--serif` | Source Serif 4 Variable | Body text of blog articles and chapters (`.post-container`), headings inside a work (`.post-container.literary`), blockquotes, `/copeza` quotes, game hint definitions and found-word lists |
+| `--serif-display` | Instrument Serif | Not used in site UI or the games. Kept only for the generated images (`/kopertina`, `/social-images`, OG images) |
 | `--mono-font` | System mono stack | Code |
 
-`--sans-serif-display` is an alias for InterVariable, not a distinct face. It
-appears in the header wordmark and a couple of card wrappers; prefer
-`--sans-serif` in new code unless you're matching an adjacent element.
-
-**The heuristic:** serif = content, sans = controls. A date beside a title is
-sans even though the title is serif. A figure caption is sans. A pull quote is
-serif.
+Inter Tight is Inter with its spacing already closed up, so headings take little
+negative tracking: 0 at body sizes, −0.01 to −0.02em at `--text-xl`/`--text-2xl`,
+−0.025em for the homepage wordmark. Weight 600, `line-height` 1–1.1. Only the
+upright cut is loaded, so don't italicise headings.
 
 ### Scale
 
@@ -78,7 +77,7 @@ untracked.
 
 | | line-height | letter-spacing | weight |
 |---|---|---|---|
-| Display (hero, titles) | 0.92 – 1.12 | −0.035em … −0.01em | 400 (Instrument), 600 where a serif heading needs weight |
+| Headings (Inter Tight) | 1 – 1.1 | −0.025em … 0 | 600 (500 for blog list titles) |
 | Body / lede | 1.5 – 1.6 | 0 to −0.01em | 400, or 420 for optical balance in Source Serif |
 | Eyebrow | 1 | **+0.16em**, uppercase | 600 |
 | UI labels | 1.4 | −0.011em | 400–600 |
@@ -124,13 +123,13 @@ to all three theme states.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--bg-primary` | `#fdfdfb` | `#1a1712` | Page |
-| `--bg-primary-glassy` | `#fdfdfbe0` | `#1a1712e0` | Sticky header behind `backdrop-filter` |
-| `--bg-secondary` | `#f4f3ee` | `#23201a` | Panels, hover fills, code blocks, chips |
-| `--text-primary` | `#22201b` | `#e6dfcf` | Body and headings |
-| `--text-secondary` | `#7d766a` | `#978d7b` | Supporting copy, captions, dates, icons at rest |
-| `--link-primary` | `#b04a2f` | `#e79a72` | Links, accent, hover |
-| `--border-color` | `#ecebe4` | `#2e2a22` | Hairlines, 1px card borders |
+| `--bg-primary` | `#fbf9f3` | `#1a1712` | Page (cream paper) |
+| `--bg-primary-glassy` | `#fbf9f3e6` | `#1a1712e0` | Sticky header behind `backdrop-filter` |
+| `--bg-secondary` | `#f2eee4` | `#23201a` | Panels, hover fills, code blocks, chips |
+| `--text-primary` | `#1f1c17` | `#e6dfcf` | Body and headings |
+| `--text-secondary` | `#736b5e` | `#978d7b` | Supporting copy, captions, dates, icons at rest |
+| `--link-primary` | `#a8442a` | `#e79a72` | Links, accent, hover |
+| `--border-color` | `#e2dccd` | `#352f26` | Hairline rules, 1px borders. Dark enough to read as printed rules |
 | `--bg-selection` | accent @ 15% | accent @ 15% | `::selection` |
 | `--shadow` | warm, two-layer | black, two-layer | Elevation — used once, in `/kopertina` |
 
@@ -148,12 +147,10 @@ to all three theme states.
   border-left: 2px solid color-mix(in srgb, var(--text-secondary) 60%, transparent);
   text-decoration-color: color-mix(in srgb, var(--text-primary) 32%, transparent);
   ```
-- **Scrims are the one literal-colour exception.** Gradients over portraits use
-  `rgba(26, 20, 12, …)` — a *warm* near-black. `AuthorCard` still has a legacy
-  `#000000c4` at desktop widths; match the warm value in new code, and fix that
-  one if you're in the file anyway.
-- Elevation is essentially unused. Depth comes from `1px solid var(--border-color)`
-  and `--bg-secondary` fills. Don't add `box-shadow` to cards.
+- **Flat.** No `box-shadow`, blurred halos or gradient scrims. Depth comes from
+  `1px solid var(--border-color)` and `--bg-secondary` fills. A pale cover gets
+  an inset hairline (`outline: 1px solid var(--border-color); outline-offset: -1px`)
+  rather than a shadow.
 
 ### Theming mechanics
 
@@ -196,10 +193,10 @@ inventing a value — this is the established idiom:
 ```
 --radius-sm     4px    → inline code, small chips
 --radius-md     8px    → nav pills, header icon buttons
---radius-lg    12px    → thumbnails, book covers, mobile cards
---radius-xl    16px    → cards, list containers, buttons, badges
---radius-xxl   24px    → the authors panel, mobile
---radius-2xxl  48px    → the authors panel, desktop
+--radius-lg    12px    → thumbnails, book covers, contents rows
+--radius-xl    16px    → cards, portraits, buttons, badges
+--radius-xxl   24px    → sheets, large panels on mobile
+--radius-2xxl  48px    → large panels on desktop, game pills
 --radius-full  100%    → circular icon chips
 ```
 
@@ -271,66 +268,46 @@ Sticky, `backdrop-filter: blur(5px)`, `--bg-primary-glassy`, `z-index: 2`. Props
 passes both `false` so the hero floats; interior pages take the default hairline.
 
 Nav links are `--text-secondary` at rest → `--text-primary` + `--bg-secondary`
-fill on hover, `--radius-md`.
+fill on hover, `--radius-md`. Everything in the bar is sans (`--sans-serif-display`),
+wordmark included, so it looks the same on every page. Don't switch it to the
+display serif or tracked capitals. The games use the same header, with no variant.
 
-### Portrait cards (`ImageCard`, `AuthorCard`)
+### Small devices
 
-Fixed both dimensions (not aspect-driven — some portraits are landscape), `cover`
-crop, name in `--serif-display` white over a bottom gradient scrim:
+- **`.smallcaps`**: small tracked capitals (sans, 500, +0.14em). Available, but
+  used sparingly. Not for the header.
+- **Footer**: the wordmark in Inter Tight 600, then the tagline in plain sans.
+- No ornaments: no fleurons, dotted leaders, ruled section heads or frames.
 
-```css
-.content {
-  position: absolute; bottom: 0; width: 100%; height: 60%;
-  padding: var(--spacing-xl);
-  background: linear-gradient(to top, rgba(26, 20, 12, 0.82) 18%, rgba(26, 20, 12, 0));
-  display: flex; flex-direction: column; justify-content: end;
-  color: #fff;
-}
-```
+### Author portraits (`ImageCard`)
 
-At ≤600px the scrim goes **shorter and denser** (`height: 50%`, `0.85` at `12%`) —
-at 60% it washes out a card less than half the desktop width. Apply that
-correction to any new scrimmed card.
+On the homepage each author is a 4:5 portrait at `--radius-xl`, with the name in
+Inter Tight 600 and the life years (when both are known) in small sans
+**below** it. There's no scrim. The grid is `auto-fill, minmax(10rem, 1fr)`, two columns at ≤600px,
+`align-items: start`. Hover recolours the name and nudges the photo
+(`scale(1.06)`).
 
-Hover: `img { transform: scale(1.1) }` over `0.3s ease`. Unavailable authors get
-`opacity: 0.2` desktop / `0.4` mobile (0.2 read as a rendering fault on small
-screens) and `cursor: default`; `ImageCardWrapper` drops the `<a>` entirely when
-`progressState === 'missing'`.
+### Author sidebar (`AuthorCard`)
 
-### `.cover-glow` — the artwork halo
+A fixed 300×400 portrait (200×250 at ≤900px), `cover` crop, `--radius-xl`, with
+the name as an Inter Tight 600 `h1` **below** it, then the description. There's no
+scrim and no halo. Fixed both ways because some portraits are landscape.
 
-An ambient halo: a scaled, blurred copy of the artwork behind itself. Anchored to
-the artwork rather than a fixed band, so it tracks the card's aspect at any
-viewport width.
+On the homepage, unavailable authors get reduced opacity and `cursor: default`.
+`ImageCardWrapper` drops the `<a>` entirely when `progressState === 'missing'`.
 
-```svelte
-<div class="card cover-glow" style="--glow-image: url({thumbnail});">
-  <img src={thumbnail} alt="…" />
-</div>
-```
+### Contents lists (`TocItemList`, `BookEntryPoint`)
 
-Knobs, with defaults: `--glow-scale` 1.12, `--glow-offset` −16%,
-`--glow-blur` 70px, `--glow-inset-bottom` 38%, `--glow-grayscale` 0, plus
-theme-driven `--glow-opacity` / `--glow-saturate`.
+The dominant "list of links" pattern. Keep it as is:
 
-Three constraints the implementation comments spell out, worth not relitigating:
-the blur must stay large relative to the overstep or the halo reads as an
-outline; **no `mask-image`** (it clips to the border box and hard-edges the
-falloff); light mode gets less opacity and *more* saturation than dark, because a
-blurred dark portrait over near-white paper turns grey. It's hidden under
-`prefers-reduced-transparency: reduce`, and hidden above 901px on `AuthorCard`
-where the sidebar is too narrow to contain it.
-
-### Bordered list rows (`TocItemList`, `BookEntryPoint`)
-
-The dominant "list of links" pattern:
-
+- Part heading: roman numeral in `--text-secondary`, then the part name in
+  Inter Tight 600.
 - Container: `1px solid var(--border-color)`, `--radius-xl`, no padding.
 - Rows: `border-top` hairline; `:first-child` and `:last-child` clear theirs.
 - Hover: `--bg-secondary` fill, and the first/last row re-round their outer
   corners so the fill doesn't square off the container.
-- Leading icon: circular, `--size: 24px`, `--radius-full`, `1px` border,
-  `--text-secondary` → `--text-primary` + `--bg-primary` on row hover.
+- Leading icon: a circular arrow (`--size: 24px`, `--radius-full`, `1px`
+  border), `--text-secondary` → `--text-primary` + `--bg-primary` on row hover.
 
 ### Accordion (`FAQItem`)
 
@@ -379,11 +356,16 @@ touching the SVG:
 
 ### Long-form reading (`blog.css`)
 
-Applies under `.post-container`. Serif body, fluid ~17→18px, `line-height: 1.6`,
-660px measure. Highlights:
+Applies under `.post-container`, at a 660px measure. Body text of both blog
+articles and chapters is **serif** (Source Serif, fluid ~17→18px,
+`line-height: 1.6`). Titles are Inter Tight, and subtitles and bylines are Inter.
+Article headings are Inter Tight. A chapter's body carries
+`.post-container.literary`, which keeps its headings in serif because they're
+part of the work. Highlights:
 
-- Headings serif/600, `scroll-margin-top: 5rem` for anchor links. `h4` is serif
-  **italic at 400**; `h6` is small-caps-ish uppercase secondary.
+- Headings 600, `scroll-margin-top: 5rem` for anchor links. An Inter Tight `h4`
+  steps down by colour; inside `.literary` it's serif italic at 400. `h6` is
+  uppercase secondary.
 - Vertical rhythm in this file is in `rem`, not spacing tokens (`2.75rem` between
   blocks, `1.3rem` after a paragraph). Match the file's units when editing it.
 - Prose links are near-monochrome: `--text-primary` with a 32%-alpha underline,
@@ -397,6 +379,28 @@ Applies under `.post-container`. Serif body, fluid ~17→18px, `line-height: 1.6
 - ⚠️ `.editor-note-ref:hover` references undefined `--bg-tertiary`. Fix it to
   `--bg-secondary` or define the token; don't copy the reference.
 
+### Games (`/lojra`)
+
+The games use the same paper and ink, made playful. Shared chrome lives in
+`src/lib/css/lojra.css`, scoped under the `.lojra` wrapper from
+`routes/lojra/+layout.svelte`; each game page styles only its own board.
+
+- **Type does the work.** Same rule as the site. `--sans-heading` (Inter Tight
+  600) for moments and pieces: game names, the timer (tabular), results, stats,
+  tile and letter glyphs, the typed word (tracked capitals). `--serif` only for
+  what's read as language: hint definitions (italic, like a dictionary entry)
+  and the list of words found. Inter for instructions, descriptions and
+  controls: keys, buttons, eyebrows.
+- **Fills, not outlines.** Tiles, letters, keys and buttons are one
+  `--game-empty` fill with no border. A typed tile becomes a `--bg-primary`
+  slot ringed in ink. Hairlines are kept for the header and the help sheet.
+- **Rounder.** Tiles and keys `--radius-lg`, cards and sheets `--radius-xxl`,
+  every button a pill (`--pill`, i.e. `--radius-2xxl`), icon buttons circles.
+- **One scale.** 40px targets in the game toolbars (the site header is the
+  standard one), 46px pills where the thumb rests, a shared 16px edge.
+- Olive marks a solved letter or word, beside the single accent. It's the one
+  sanctioned second hue, and only inside the games.
+
 ---
 
 ## 6. Motion and interaction
@@ -409,13 +413,15 @@ Applies under `.post-container`. Serif body, fluid ~17→18px, `line-height: 1.6
 | List fades | Svelte `fade`, `out` `150ms` |
 
 Hover states change **colour or background fill**, never size or elevation — the
-one exception being the portrait `scale(1.1)`, which is deliberate and scoped to
+one exception being the portrait `scale(1.06)` on the homepage, which is deliberate and scoped to
 artwork. There is no page-load animation and no scroll-triggered motion; keep it
 that way.
 
-Nothing currently keys off `prefers-reduced-motion` because nothing moves enough
-to need it. If you add real motion, gate it. `prefers-reduced-transparency` is
-already honoured by `.cover-glow`.
+**The games are the exception.** `/lojra` is allowed real motion: tile flips,
+staggered letters, a shuffle that glides, panels that rise in, press feedback.
+All of it is gated: CSS by the `prefers-reduced-motion` rule in `lojra.css`, and
+Svelte transitions through `ms()` in `src/lib/lojra/motion.ts`. Keep the rest of
+the site still.
 
 ---
 
@@ -438,7 +444,7 @@ already honoured by `.cover-glow`.
 
 **Scoped styles in the component.** Svelte `<style>` blocks own component styling.
 `app.css` holds tokens, resets, and a small set of genuinely global utilities
-(`.container`, `.btn`, `.icon`, `.cover-glow`, `.divider`, font/colour helpers).
+(`.container`, `.btn`, `.icon`, `.divider`, font/colour helpers).
 Add to `app.css` only when a third component needs the same thing.
 
 **SCSS where nesting helps.** Several components use `<style lang="scss">`
@@ -466,9 +472,10 @@ explaining the constraint that produced it. A comment restating the code
 
 ## 9. Checklist before you call UI work done
 
-- [ ] Zero raw colour values (scrims excepted) — semantic tokens or `color-mix()`.
+- [ ] Zero raw colour values: semantic tokens or `color-mix()`.
+- [ ] Serif for article and chapter text; Inter Tight for headings; Inter for UI.
+- [ ] Flat: no shadows, halos or scrims.
 - [ ] Zero raw spacing/radius values — tokens, or `calc()` composed from tokens.
-- [ ] Serif for content, sans for controls; display serif only for display sizes.
 - [ ] Verified in **light and dark**, and with no theme set (system).
 - [ ] Verified at **≤600px** and, if there's a sidebar, at **≤900px**.
 - [ ] Tap targets ≥32px on mobile; keyboard-reachable with a visible focus ring.
@@ -489,9 +496,8 @@ in the file.
 |---|---|
 | `blog.css:490,544`, `copeza/+page.svelte:944` | `--text-xs` is undefined |
 | `blog.css:663` | `--bg-tertiary` is undefined |
-| `AuthorCard.svelte` | Desktop scrim uses cool `#000000c4`; mobile uses the warm `rgba(26,20,12,…)` |
 | `app.css` | `--color-blue` is terracotta, not blue; `--link-visited` is defined but commented out |
-| `TocItemList`, `BookEntryPoint` | Use 576px/320px breakpoints instead of 600px |
+| `BookEntryPoint` | Uses a 576px breakpoint instead of 600px |
 | `app.css` | `--container-width: 600px` is used exactly once (`BookProfile`) |
 | `Header.svelte` | Dead `showTOC` variable and a large commented-out `#toc-header` block |
 | `theme.ts` | `window.matchMedia('(prefers-color-scheme: dark)')` is truthy regardless of match — the `.matches` check is missing, so an unset theme resolves to dark |

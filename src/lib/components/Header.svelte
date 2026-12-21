@@ -1,6 +1,7 @@
 <script lang="ts">
   import MoonIcon from '#lib/icons/MoonIcon.svelte';
   import SunIcon from '#lib/icons/SunIcon.svelte';
+  import { page } from '$app/state';
   import { chooseTheme, getAndLoadTheme } from '#lib/theme.js';
   interface Props {
     borderBottom?: boolean;
@@ -9,7 +10,14 @@
 
   let { borderBottom = true, bgSecondary = false }: Props = $props();
 
-  let showTOC = false;
+  const links = [
+    { href: '/lojra', label: 'Lojra' },
+    { href: '/blog', label: 'Blog' },
+  ];
+
+  function isActive(href: string) {
+    return page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
+  }
   let theme: string | undefined = $state(getAndLoadTheme());
 
   function switchTheme() {
@@ -32,12 +40,18 @@
 >
   <div id="header-content-wrapper">
     <section class="nav-items">
-      <a class="link" href="/">Fletoret</a>
+      <a class="link brand" href="/">Fletoret</a>
     </section>
 
     <section class="nav-items">
-      <a class="link" href="/blog">Blog</a>
-      <button id="theme-icon" onclick={switchTheme}>
+      <nav class="links" aria-label="Menyja">
+        {#each links as link (link.href)}
+          <a class="link" aria-current={isActive(link.href) ? 'page' : undefined} href={link.href}
+            >{link.label}</a
+          >
+        {/each}
+      </nav>
+      <button id="theme-icon" onclick={switchTheme} aria-label="Ndrysho temën">
         <div class="icon">
           {#if theme === 'dark'}
             <SunIcon />
@@ -97,21 +111,9 @@
     background-color: var(--bg-secondary);
   }
 
-  /* #toc-header {
-    position: absolute;
-    top: 4rem;
-    right: 1rem;
-    max-height: 80vh;
-    overflow: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-    background-color: var(--bg-primary);
-    border: solid 1px var(--border-color);
-    padding: var(--spacing-xl) var(--spacing-lg);
-    border-radius: var(--radius-lg);
-    box-shadow: 0px 10px 15px -3px rgba(0, 0, 0, 0.1);
-  } */
+  .nav-items .link[aria-current='page'] {
+    color: var(--text-primary) !important;
+  }
 
   .icon {
     --size: 36px;
@@ -121,12 +123,17 @@
     padding: var(--spacing-md);
     border-radius: var(--radius-md);
     color: var(--text-secondary);
-    /* background-color: var(--bg-primary); */
   }
   .icon:hover {
     cursor: pointer;
     color: var(--text-primary);
     background-color: var(--bg-secondary);
+  }
+
+  .links {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
   }
 
   .border-bottom {
@@ -136,8 +143,20 @@
   @media (max-width: 600px) {
     #header-content-wrapper {
       max-width: 100%;
-      padding-left: var(--spacing-xxl);
-      padding-right: var(--spacing-xxl);
+      padding-left: var(--spacing-xl);
+      padding-right: var(--spacing-xl);
+    }
+
+    .nav-items {
+      gap: 0;
+    }
+
+    .links {
+      gap: 0;
+    }
+
+    .nav-items .link {
+      padding: var(--spacing-md);
     }
   }
 </style>
