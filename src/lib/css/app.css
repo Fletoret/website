@@ -391,3 +391,26 @@ body::-webkit-scrollbar-thumb {
   text-transform: uppercase;
   letter-spacing: 0.14em;
 }
+
+/****************  ENTRANCE ************** */
+
+/* The /lojra entrance, shared: a block fades up into place as the page
+   opens. Stagger with --n (0, 1, 2…), 70ms a step. Not `forwards`, so no
+   transform lingers to trap fixed or sticky descendants once it's done. */
+@keyframes fl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.rise {
+  animation: fl-rise 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  animation-delay: calc(60ms + var(--n, 0) * 70ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}

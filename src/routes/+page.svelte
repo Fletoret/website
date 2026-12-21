@@ -16,7 +16,7 @@
 
   const year = new Date().getFullYear();
 
-  // The title page's imprint line: counted, never hard-coded, so it can't
+  // The catalogue header's imprint line: counted, never hard-coded, so it can't
   // drift from the catalogue. Unpublished authors and language editions don't
   // count.
   let published = $derived(
@@ -97,34 +97,31 @@
 
 <main>
   <section class="hero">
-    <div class="hero-content container">
-      <p class="eyebrow">Vepra në domenin publik</p>
+    <div class="hero-content container rise">
       <h1 class="title">{CONFIG.info.title}</h1>
       <p class="lede">
         {CONFIG.info.misioni}
-      </p>
-      <p class="imprint">
-        <!-- Phrases stay whole and each "·" clings to the phrase before it, so a
-             wrap never starts a line with a dot. -->
-        <span>{published.length} shkrimtarë</span>&nbsp;· <span>{worksCount} vepra</span>&nbsp;·
-        <span>Shkarko falas si EPUB</span>
       </p>
     </div>
   </section>
 
   <section class="authors-wrapper">
     <div class="container panel">
-      <div class="block-heading">
-        <p class="eyebrow">Shkrimtarë</p>
-        <!-- nbsp keeps the em dash from starting a line when the lead wraps. -->
-        <p class="section-lead">
-          Katalogu ynë i shkrimtarëve&nbsp;— në rritje e sipër.
+      <header class="block-heading rise" style="--n: 1">
+        <h2 class="eyebrow">Shkrimtarë</h2>
+        <p class="imprint">
+          <!-- Phrases stay whole and each "·" clings to the phrase before it, so a
+               wrap never starts a line with a dot. -->
+          <span>{published.length} shkrimtarë</span>&nbsp;· <span>{worksCount} vepra</span>&nbsp;·
+          <span>EPUB falas</span>
         </p>
-      </div>
+      </header>
 
       <div class="authors flex-align-center">
-        {#each data.authorsIndex as [_, author]}
-          <ImageCard {author} />
+        {#each data.authorsIndex as [_, author], i}
+          <div class="rise" style="--n: {2 + Math.min(i, 8)}">
+            <ImageCard {author} />
+          </div>
         {/each}
       </div>
     </div>
@@ -132,10 +129,7 @@
 
   <section class="faq-section">
     <div class="container">
-      <div class="block-heading">
-        <p class="eyebrow">Pyetje &amp; Përgjigje</p>
-        <p class="section-lead">Çfarë duhet të dini para se të nisni.</p>
-      </div>
+      <h2 class="eyebrow block-heading">Pyetje të shpeshta</h2>
       <div class="faq-list">
         {#each data.faqEntries as faq}
           <FaqItem question={faq.title} answer={faq.answer} />
@@ -242,6 +236,9 @@
     font-weight: 600;
     line-height: 1;
     letter-spacing: -0.025em;
+    /* Lowercase as display only: the h1 text stays cased for search and
+       screen readers. */
+    text-transform: lowercase;
     margin: 0;
   }
   .lede {
@@ -256,7 +253,7 @@
     text-wrap: balance;
   }
   .imprint {
-    margin: var(--spacing-xl) 0 0;
+    margin: var(--spacing-md) 0 0;
     font-size: var(--text-sm);
     color: var(--text-secondary);
     font-variant-numeric: lining-nums tabular-nums;
@@ -267,30 +264,28 @@
   }
 
   /* ---------- Shared section heading ---------- */
+  /* A lone eyebrow, set as the section's h2: the portraits and questions
+     below explain themselves, so no lead sentence under it. */
   .block-heading {
     text-align: center;
-    margin-bottom: var(--spacing-2xxl);
+    line-height: 1;
+    margin: 0 0 var(--spacing-2xxl);
+  }
+  .authors-wrapper .block-heading {
+    margin-bottom: var(--spacing-3xxl);
   }
   .block-heading .eyebrow {
-    margin-bottom: var(--spacing-sm);
-  }
-  .section-lead {
-    font-family: var(--sans-serif);
-    font-size: var(--text-md);
-    font-weight: 400;
-    letter-spacing: -0.011em;
-    line-height: 1.5;
-    color: var(--text-secondary);
-    margin: 0 auto;
-    max-width: 34rem;
-    text-wrap: balance;
+    margin: 0;
   }
 
   /* ---------- Authors ---------- */
   /* No tinted panel: the portraits sit straight on the page, captioned
      underneath. */
+  /* The hero's bottom padding already parts the two; a full section gap on
+     top of it left the lone eyebrow floating. */
   .authors-wrapper {
     padding-inline: 0;
+    padding-top: var(--spacing-3xxl);
   }
   .authors-wrapper .panel {
     display: flex;
@@ -415,7 +410,7 @@
     .lede {
       font-size: var(--text-md);
       line-height: 1.5;
-      max-width: 24rem;
+      max-width: 20rem;
       margin-top: var(--spacing-lg);
     }
 
@@ -423,26 +418,26 @@
     .block-heading {
       margin-bottom: var(--spacing-xxl);
     }
-    .block-heading .eyebrow {
-      margin-bottom: var(--spacing-sm);
-    }
-    .section-lead {
-      font-size: var(--text-md);
-      max-width: 22rem;
+    .authors-wrapper .block-heading {
+      margin-bottom: var(--spacing-2xxl);
     }
 
     /* ---------- Authors ---------- */
+    .authors-wrapper {
+      padding-top: var(--spacing-2xxl);
+    }
+    /* Three across (ImageCard drops the years at this width): a compact wall
+       of faces rather than a long scroll of captions. */
     .authors {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       column-gap: var(--spacing-lg);
-      row-gap: var(--spacing-xxl);
+      row-gap: var(--spacing-xl);
     }
 
+
     /* ---------- FAQ ---------- */
-    /* The rule under the heading already separates the list; the extra gap only
-       made the eyebrow look orphaned. */
     .faq-section .block-heading {
-      margin-bottom: var(--spacing-xl);
+      margin-bottom: var(--spacing-md);
     }
 
     /* ---------- Footer ---------- */

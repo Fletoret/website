@@ -35,7 +35,7 @@
 
 <main>
   <div class="container">
-    <header class="page-head">
+    <header class="page-head rise">
       <h1 class="page-title">Blog</h1>
       <p class="page-desc">
         Artikuj rreth dixhitalizimit të veprave letrare shqipe në domain-in
@@ -44,8 +44,8 @@
     </header>
 
     <div class="posts">
-      {#each data.posts as post}
-        <a class="post" href="/{post.relativeUrl}">
+      {#each data.posts as post, i}
+        <a class="post rise" style="--n: {1 + Math.min(i, 6)}" href="/{post.relativeUrl}">
           {#if post.human_date}<time class="date">{post.human_date}</time>{/if}
           <h2 class="title">{post.title}</h2>
         </a>

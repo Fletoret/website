@@ -81,10 +81,7 @@
   <section class="hero">
     <p class="eyebrow">Sot · {today}</p>
     <h1>Lojra me fjalë</h1>
-    <p class="lede">
-      Nga i njëjti fjalor ku jetojnë librat e Fletoreve&nbsp;— nga Naimi te Migjeni. Lojë e re
-      çdo ditë.
-    </p>
+    <p class="lede">Lojë e re çdo ditë, nga fjalori i Fletoreve.</p>
   </section>
 
   <section class="games">
@@ -105,16 +102,13 @@
       </div>
 
       <div class="body">
-        <p class="meta">
-          Nr. 1
-          {#if status.fjale}
-            <span class="status" class:done={status.fjale.done} in:fade={{ duration: ms(250) }}
-              >{status.fjale.text}</span
-            >
-          {/if}
-        </p>
         <h2>23 fjalë</h2>
-        <p class="desc">Rendit shkronjat e përziera në një fjalë, njëzet e tri herë, sa më shpejt.</p>
+        <p class="desc">Rendit shkronjat, sa më shpejt.</p>
+        {#if status.fjale}
+          <p class="meta" in:fade={{ duration: ms(250) }}>
+            <span class="status" class:done={status.fjale.done}>{status.fjale.text}</span>
+          </p>
+        {/if}
       </div>
       <span class="go"><IconChevronRight size={20} stroke={1.5} /></span>
     </a>
@@ -131,22 +125,18 @@
       </div>
 
       <div class="body">
-        <p class="meta">
-          Nr. 2
-          {#if status.fjala}
-            <span class="status" class:done={status.fjala.done} in:fade={{ duration: ms(250) }}
-              >{status.fjala.text}</span
-            >
-          {/if}
-        </p>
         <h2>Fjala</h2>
-        <p class="desc">Gjej fjalën me pesë shkronja në gjashtë prova. Ngjyrat të tregojnë sa afër je.</p>
+        <p class="desc">Gjej fjalën në gjashtë prova.</p>
+        {#if status.fjala}
+          <p class="meta" in:fade={{ duration: ms(250) }}>
+            <span class="status" class:done={status.fjala.done}>{status.fjala.text}</span>
+          </p>
+        {/if}
       </div>
       <span class="go"><IconChevronRight size={20} stroke={1.5} /></span>
     </a>
   </section>
 
-  <p class="soon">Lojëra të tjera po vijnë së shpejti.</p>
 </main>
 
 <style>
@@ -179,7 +169,7 @@
     font-weight: 600;
     line-height: 1;
     letter-spacing: -0.025em;
-    margin: 0 0 var(--spacing-lg);
+    margin: 0 0 var(--spacing-xl);
     text-wrap: balance;
   }
 
@@ -233,13 +223,8 @@
     outline-offset: 4px;
   }
 
-  .hero,
-  .soon {
+  .hero {
     animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
-  }
-
-  .soon {
-    animation-delay: 0.25s;
   }
 
   @keyframes rise {
@@ -355,18 +340,13 @@
     min-width: 0;
   }
 
+  /* Only today's progress, under the description; nothing when untouched. */
   .meta {
     display: flex;
-    align-items: center;
-    gap: var(--spacing-md);
-    min-height: 1.25rem;
-    margin: 0 0 var(--spacing-sm);
+    margin: var(--spacing-lg) 0 0;
     font-family: var(--sans-serif);
     font-size: 0.6875rem;
     font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
   }
 
   .status {
@@ -397,7 +377,7 @@
     line-height: 1.45;
     color: var(--text-secondary);
     margin: 0;
-    text-wrap: pretty;
+    text-wrap: balance;
   }
 
   .go {
@@ -416,22 +396,18 @@
     color: var(--link-primary);
   }
 
-  .soon {
-    margin: var(--spacing-2xxl) 0 0;
-    text-align: center;
-    font-family: var(--sans-serif);
-    color: var(--text-secondary);
-  }
-
   @media (max-width: 600px) {
     main {
       --gutter: var(--spacing-xl);
     }
 
-    /* Tighter on phones so both games sit above the fold: the cards are what
-       people came to tap. */
+    /* Short copy keeps both games above the fold even with room to breathe. */
     .hero {
-      padding: var(--spacing-xxl) var(--spacing-md) var(--spacing-xl);
+      padding: var(--spacing-2xxl) var(--spacing-md);
+    }
+
+    .hero .eyebrow {
+      margin-bottom: var(--spacing-xl);
     }
 
     h1 {
@@ -444,14 +420,14 @@
 
     .games {
       grid-template-columns: 1fr;
-      gap: var(--spacing-lg);
+      gap: var(--spacing-xl);
     }
 
     .feature {
       flex-direction: row;
       align-items: center;
-      gap: var(--spacing-lg);
-      padding: var(--spacing-md);
+      gap: var(--spacing-xl);
+      padding: var(--spacing-lg);
       padding-right: calc(var(--spacing-xxl) + var(--spacing-lg));
     }
 
@@ -495,7 +471,7 @@
     }
 
     h2 {
-      font-size: 1.75rem;
+      font-size: 1.6rem;
       margin-bottom: var(--spacing-sm);
     }
 
