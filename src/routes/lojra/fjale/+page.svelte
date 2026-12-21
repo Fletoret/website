@@ -2,9 +2,10 @@
   import '#lib/css/app.css';
   import '#lib/css/lojra.css';
   import CONFIG from '#lib/config.js';
-  import { onDestroy, onMount } from 'svelte';
-  import { fade } from 'svelte/transition';
-  import { ms, rise, sheet } from '#lib/lojra/motion.js';
+  import { onDestroy, onMount, tick as flush } from 'svelte';
+  import { cubicOut } from 'svelte/easing';
+  import { fade, fly } from 'svelte/transition';
+  import { ms, reducedMotion, rise, sheet } from '#lib/lojra/motion.js';
   import {
     IconArrowsShuffle,
     IconBackspace,
@@ -57,6 +58,8 @@
   let showIntro = $state(false);
   let record = $state<Stats | null>(null);
   let hint = $state<Hint | null>(null);
+  /** The toast can be closed; asking for the next hint brings it back. */
+  let hintOpen = $state(false);
   let hintLevel = $state(0);
   let hintsUsed = $state(0);
   let revealed = $state('');
@@ -143,6 +146,7 @@
     checking = true;
     try {
       hint = await post({ ndihme: hintLevel + 1 });
+      hintOpen = true;
       hintLevel += 1;
       hintsUsed += 1;
       save();
@@ -299,16 +303,72 @@
     return true;
   }
 
+  let gameEl = $state<HTMLElement>();
+  let swapping = false;
+
+  /**
+   * Switching puzzles used to happen in place, so a new game was easy to
+   * miss. Now the board sinks away, then comes back dealt afresh: the blocks
+   * rise one after another and the 23 squares pop in left to right.
+   */
+  async function swapTo(id: string) {
+    if (swapping) return;
+    swapping = true;
+    const motion = !!gameEl && !reducedMotion();
+    const parts = () => [...(gameEl?.children ?? [])].filter((el) => !el.classList.contains('toolbar'));
+    try {
+      if (motion) {
+        await Promise.all(
+          parts().map(
+            (el) =>
+              el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(14px) scale(0.98)' }], {
+                duration: 180,
+                easing: 'ease-in',
+                fill: 'forwards',
+              }).finished,
+          ),
+        ).catch(() => {});
+      }
+      await load(id);
+      await flush();
+    } finally {
+      for (const el of parts()) for (const a of el.getAnimations()) a.cancel();
+      swapping = false;
+    }
+    if (!motion || !gameEl) return;
+    const up = (el: Element, delay: number) =>
+      el.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], {
+        duration: 420,
+        delay,
+        easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)',
+        fill: 'backwards',
+      });
+    parts().forEach((el, i) => up(el, 60 + i * 80));
+    const title = gameEl.querySelector('.toolbar .title');
+    title?.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], {
+      duration: 360,
+      easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)',
+    });
+    gameEl.querySelectorAll('.grid .square').forEach((sq, i) =>
+      sq.animate([{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'none' }], {
+        duration: 320,
+        delay: 120 + i * 18,
+        easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)',
+        fill: 'backwards',
+      }),
+    );
+  }
+
   /** A fresh puzzle of random words; the daily one keeps its progress. */
   async function newRound() {
     const id = practiceId();
     localStorage.setItem(PRACTICE_KEY, id);
-    await load(id);
+    await swapTo(id);
   }
 
   async function daily() {
     localStorage.removeItem(PRACTICE_KEY);
-    await load(todayId());
+    await swapTo(todayId());
   }
 
   onMount(async () => {
@@ -338,7 +398,7 @@
 </svelte:head>
 
 <main>
-  <div class="game">
+  <div class="game" bind:this={gameEl}>
     <div class="toolbar">
       <span class="tools">
         <button
@@ -447,16 +507,22 @@
             </div>
           {/key}
         {/if}
+      </div>
 
-        <p class="hint" aria-live="polite">
-          {#if hint && !paused}
-            {#key hint}
-              <span class="hint-text" in:fade={{ duration: ms(240) }}
-                >{hint.hint}{#if hint.first}<span class="first">Fillon me <strong>{hint.first}</strong></span>{/if}</span
-              >
-            {/key}
-          {/if}
-        </p>
+      <!-- The hint rises from the bottom as a toast, just above the actions,
+           and stays for the round. -->
+      <div class="hint-dock" aria-live="polite">
+        {#if hint && hintOpen && !paused}
+          <div class="hint-toast" in:fly={{ y: 24, duration: ms(280), easing: cubicOut }} out:fade={{ duration: ms(150) }}>
+            <p>
+              <!-- nbsp keeps a closing "…" from wrapping onto a line of its own. -->
+              {hint.hint.replace(/ …$/, '\u00a0…')}{#if hint.first}<span class="first">Fillon me <strong>{hint.first}</strong></span>{/if}
+            </p>
+            <button class="hint-close" onclick={() => (hintOpen = false)} aria-label="Mbyll ndihmën">
+              <IconX size={16} stroke={2} />
+            </button>
+          </div>
+        {/if}
       </div>
 
       <div class="actions" class:hidden={paused} in:rise>
@@ -761,8 +827,89 @@
     color: var(--link-primary);
   }
 
-  .hint {
-    min-height: 1.45em;
+  /* Zero-height anchor between the letters and the actions; the toast
+     hangs above it so it never pushes the board around. */
+  .hint-dock {
+    position: relative;
+    z-index: 2;
+    height: 0;
+  }
+
+  .hint-toast {
+    position: absolute;
+    bottom: var(--spacing-md);
+    left: 50%;
+    translate: -50% 0;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(22rem, 100%);
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md) var(--spacing-sm) var(--spacing-md) var(--spacing-xl);
+    border-radius: var(--radius-xl);
+    background-color: var(--text-primary);
+    color: var(--bg-primary);
+    box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.45);
+    text-align: left;
+    font-family: var(--sans-serif);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+    /* Taps on the text fall through to the board; only the X catches them. */
+    pointer-events: none;
+  }
+
+  .hint-toast p {
+    margin: 0;
+  }
+
+  /* A small X with a full 44px target; the negative margin keeps the
+     target from padding the toast out. */
+  .hint-close {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -11px -4px -11px 0;
+    border-radius: var(--pill);
+    color: inherit;
+    opacity: 0.55;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: opacity 0.15s ease;
+  }
+
+  .hint-close:hover,
+  .hint-close:focus-visible {
+    opacity: 1;
+  }
+
+  .hint-close:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -8px;
+  }
+
+  .hint-toast .first {
+    display: block;
+    margin-top: var(--spacing-sm);
+    font-size: 0.75rem;
+    opacity: 0.7;
+  }
+
+  .hint-toast .first strong {
+    text-transform: uppercase;
+  }
+
+  /* On wider screens the board doesn't reach the bottom of the window, so
+     above the actions the toast would cover letters: it rises from the
+     window's bottom edge instead. */
+  @media (min-width: 601px) {
+    .hint-toast {
+      position: fixed;
+      bottom: calc(var(--spacing-2xxl) + env(safe-area-inset-bottom));
+    }
   }
 
   .actions {
