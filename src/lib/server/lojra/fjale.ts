@@ -1,11 +1,15 @@
 import { lengthOf, TARGET_COUNT } from '#lib/lojra/shared.js';
-import { answerWords, deckDay, dealt, hintFor, lexicon, seeded } from './fjalor.js';
+import { answerWords, dealt, deckFor, hintFor, lexicon, seeded } from './fjalor.js';
 
 /** Word lengths per round: the puzzle gets longer as it goes. */
 const LENGTHS = [...Array(8).fill(4), ...Array(8).fill(5), ...Array(7).fill(6)] as number[];
-/** Accepted words rarer than this light up the square in the stronger colour. */
-const RARE_FREQ = 150;
-const TARGET_FREQ = 300;
+/**
+ * Accepted words rarer than this light up the square in the stronger colour.
+ * Kept below TARGET_FREQ, so only an unexpected anagram counts as rare.
+ */
+const RARE_FREQ = 10;
+/** Keep in sync with HINT_FREQ in scripts/lojra-data.mjs. */
+const TARGET_FREQ = 25;
 
 if (LENGTHS.length !== TARGET_COUNT) throw new Error('LENGTHS must have TARGET_COUNT rounds');
 
@@ -30,21 +34,22 @@ export function fjalePuzzle(id: string): Round[] {
     [...new Set(LENGTHS)].map((len) => [len, answerWords(len, TARGET_FREQ)] as const),
   );
   const used = new Set<string>();
-  // Daily puzzles deal each length's words from its own deck: a day takes the
-  // next 8 (or 7) cards, so a word only returns once the whole pool of that
-  // length has been used, rather than turning up again within the week.
-  const day = deckDay(id);
-  const perDay = new Map<number, number>();
-  for (const len of LENGTHS) perDay.set(len, (perDay.get(len) ?? 0) + 1);
+  // Daily puzzles, and a browser's run of practice games, deal each length's
+  // words from its own deck: a game takes the next 8 (or 7) cards, so a word
+  // only returns once the whole pool of that length has been used, rather
+  // than turning up again within the week.
+  const deck = deckFor('fjale', id);
+  const perGame = new Map<number, number>();
+  for (const len of LENGTHS) perGame.set(len, (perGame.get(len) ?? 0) + 1);
   const dealtSoFar = new Map<number, number>();
 
   const rounds = LENGTHS.map((len) => {
     const pool = pools.get(len)!;
     let pick: (typeof pool)[number];
-    if (day !== null) {
+    if (deck) {
       const nth = dealtSoFar.get(len) ?? 0;
       dealtSoFar.set(len, nth + 1);
-      pick = dealt(`fjale:${len}`, pool, day * perDay.get(len)! + nth);
+      pick = dealt(`${deck.deck}:${len}`, pool, deck.index * perGame.get(len)! + nth);
     } else {
       pick = pool[Math.floor(rand() * pool.length)];
     }

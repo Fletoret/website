@@ -185,8 +185,19 @@ export function checkDate(value: unknown): string | null {
   return now >= asked - 14 * HOUR && now <= asked + 36 * HOUR ? value : null;
 }
 
-/** Practice rounds use random ids; the prefix keeps them apart from daily puzzles. */
-const PRACTICE = /^p-[a-z0-9]{8,16}$/;
+/**
+ * Practice rounds use random ids; the prefix keeps them apart from daily
+ * puzzles. A "-n" suffix is game n of that browser's deck (see nextPracticeId).
+ */
+const PRACTICE = /^p-([a-z0-9]{8,16})(?:-(\d{1,7}))?$/;
+
+/** A deck to deal from: the daily one by day number, or a browser's practice deck by game number. */
+export function deckFor(game: string, id: string): { deck: string; index: number } | null {
+  const day = deckDay(id);
+  if (day !== null) return { deck: game, index: day };
+  const m = PRACTICE.exec(id);
+  return m?.[2] ? { deck: `${game}:p:${m[1]}`, index: Number(m[2]) } : null;
+}
 
 /** A live daily date, or a practice id. Returns null for anything else. */
 export function checkPuzzleId(value: unknown): string | null {
