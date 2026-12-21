@@ -26,16 +26,48 @@ export interface Stats {
 
 const DB = 'fletoret-lojra';
 const STORE = 'rezultatet';
+/**
+ * 2: daily puzzles moved to dealt decks (src/lib/server/lojra/fjalor.ts), so
+ * every daily answer changed, today's included. Results and saved progress
+ * from before no longer match any puzzle, and everyone starts fresh.
+ */
+const VERSION = 2;
+
+/**
+ * Per-day progress saved before version 2. The games now read v3/v5 keys, so
+ * this is only tidying; a practice round's pointer is left alone, since
+ * without its old progress it simply starts fresh.
+ */
+const OLD_PROGRESS = /^(fjala:v2:|rrenje:v4:)/;
+
+function forgetOldProgress() {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (OLD_PROGRESS.test(key)) localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage blocked: the new keys already ignore anything left behind.
+  }
+}
 
 let opening: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
   opening ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore(STORE, { keyPath: ['game', 'id'] }).createIndex('game', 'game');
+    const req = indexedDB.open(DB, VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = req.result;
+      // Wipe rather than migrate: old results belong to puzzles that no
+      // longer exist.
+      if (db.objectStoreNames.contains(STORE)) db.deleteObjectStore(STORE);
+      db.createObjectStore(STORE, { keyPath: ['game', 'id'] }).createIndex('game', 'game');
+      if (e.oldVersion > 0) forgetOldProgress();
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      // Let a newer tab upgrade the database instead of being blocked by this one.
+      req.result.onversionchange = () => req.result.close();
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
   });
   return opening;

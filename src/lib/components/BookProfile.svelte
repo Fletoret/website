@@ -17,7 +17,7 @@
 </script>
 
 <div id="book-side-panel">
-  <div class="card cover-glow" style="--glow-image: url({book?.thumbnail});">
+  <div class="card">
     <img
       src={book?.thumbnail}
       fetchpriority="high"
@@ -53,6 +53,10 @@
       height: var(--height);
       border-radius: var(--radius-lg);
       font-family: var(--sans-serif-display);
+      /* Flat: a hairline instead of a halo, so pale covers still have an edge
+         against the page. Inset, so it doesn't change the card's size. */
+      outline: 1px solid var(--border-color);
+      outline-offset: -1px;
     }
     .card img {
       display: block;
@@ -65,14 +69,6 @@
          for cards that are all one size. */
       object-fit: cover;
       object-position: center;
-    }
-  }
-
-  /* The glow is a mobile treatment: on desktop the card sits in a narrow sticky
-     sidebar, where a halo would bleed into the chapter list beside it. */
-  @media (min-width: 901px) {
-    #book-side-panel .card::before {
-      display: none;
     }
   }
 
@@ -89,8 +85,9 @@
 
         order: 1;
         align-self: center;
-        /* Room for the halo to fall below the card before the title. */
-        margin-bottom: var(--spacing-xl);
+        /* The halo used to hold the title off the cover; without it the page's
+           16px gap crowded them. */
+        margin-bottom: var(--spacing-md);
       }
 
       :global(.download) {

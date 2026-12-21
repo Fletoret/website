@@ -101,6 +101,69 @@ export function seeded(game: string, id: string) {
   return mulberry32(hash(`${secret}:${game}:${id}`));
 }
 
+/**
+ * The first daily puzzle dealt from a shuffled deck (`dealt`) rather than drawn
+ * at random each day. Independent daily draws from a few hundred words
+ * repeated constantly: Fjala's answer came back within a month about once a
+ * fortnight, sometimes the very next day. Saved progress and results were
+ * wiped when this started (see historia.ts), so no old game is left to clash.
+ */
+export const DECK_START = '2026-12-21';
+
+/** Whole days since `DECK_START` for a daily id, or null for earlier days and practice rounds. */
+export function deckDay(id: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(id) || id < DECK_START) return null;
+  return Math.round((Date.parse(`${id}T00:00:00Z`) - Date.parse(`${DECK_START}T00:00:00Z`)) / 86_400_000);
+}
+
+const decks = new Map<string, number[]>();
+
+/** The shuffled order of one pass through a deck of `n` cards. */
+function deckOrder(deck: string, n: number, pass: number): number[] {
+  const key = `${deck}:${n}:${pass}`;
+  const cached = decks.get(key);
+  if (cached) return cached;
+
+  const rand = seeded(`${deck}:deck`, String(pass));
+  const order = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  // The seam between passes: a fresh shuffle could open with a card the last
+  // pass just dealt. Any card from the last third of the previous pass is
+  // swapped out of this pass's first third, so a word is always at least a
+  // third of the deck away from its last showing.
+  if (pass > 0) {
+    const guard = Math.floor(n / 3);
+    const tail = new Set(deckOrder(deck, n, pass - 1).slice(n - guard));
+    let swap = guard;
+    for (let i = 0; i < guard; i++) {
+      if (!tail.has(order[i])) continue;
+      while (swap < n && tail.has(order[swap])) swap++;
+      if (swap >= n) break;
+      [order[i], order[swap]] = [order[swap], order[i]];
+      swap++;
+    }
+  }
+  // A server instance only ever sees a pass or two.
+  if (decks.size > 64) decks.clear();
+  decks.set(key, order);
+  return order;
+}
+
+/**
+ * Card `index` of `items` dealt like a deck: every item comes up once before
+ * any repeats, then the deck is reshuffled for the next pass. The shuffle is
+ * keyed on the secret, so the order can't be worked out from the source, and
+ * a fresh one each pass means a full cycle of history doesn't predict the next.
+ */
+export function dealt<T>(deck: string, items: T[], index: number): T {
+  const n = items.length;
+  const pass = Math.floor(index / n);
+  return items[deckOrder(deck, n, pass)[index - pass * n]];
+}
+
 /** A 400 with a short Albanian message. */
 export function badRequest(message: string): Response {
   return Response.json({ message }, { status: 400 });

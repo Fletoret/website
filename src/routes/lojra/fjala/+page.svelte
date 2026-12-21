@@ -3,7 +3,10 @@
   import '#lib/css/lojra.css';
   import CONFIG from '#lib/config.js';
   import { onMount } from 'svelte';
-  import { IconBackspace, IconBulb, IconHelp } from '@tabler/icons-svelte';
+  import { cubicOut } from 'svelte/easing';
+  import { fade, scale, slide } from 'svelte/transition';
+  import { ms, rise, sheet } from '#lib/lojra/motion.js';
+  import { IconBackspace, IconBulb, IconHelp, IconX } from '@tabler/icons-svelte';
   import { results, saveResult, stats, type Stats } from '#lib/lojra/historia.js';
   import {
     isPractice,
@@ -40,17 +43,26 @@
   let hint = $state<Hint | null>(null);
   let hintLevel = $state(0);
   let hinting = $state(false);
+  /** Rows the keyboard already shows colours for: a row counts once its flip ends. */
+  let shown = $state(0);
+  /** False while a row is still flipping over. */
+  let settled = $state(true);
+  let celebrate = $state(false);
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Five staggered flips: the last starts at 4 × 120ms and takes 450ms. */
+  const REVEAL_MS = 4 * 120 + 450;
   const PRACTICE_KEY = 'fjala:praktike';
   const practice = $derived(isPractice(id));
   let messageTimer: ReturnType<typeof setTimeout> | undefined;
 
   const won = $derived(marks.length > 0 && marks[marks.length - 1].every((m) => m === 'correct'));
   const done = $derived(won || guesses.length >= MAX_GUESSES);
+  const showEnd = $derived(done && settled);
 
   /** Best mark seen per letter, for colouring the keyboard. */
   const keys = $derived.by(() => {
     const best = new Map<string, Mark>();
-    guesses.forEach((g, r) =>
+    guesses.slice(0, shown).forEach((g, r) =>
       [...g].forEach((c, i) => {
         const m = marks[r]?.[i];
         const prev = best.get(c);
@@ -74,7 +86,7 @@
   );
 
   function save() {
-    localStorage.setItem(`fjala:v2:${id}`, JSON.stringify({ guesses, hints: hintLevel }));
+    localStorage.setItem(`fjala:v3:${id}`, JSON.stringify({ guesses, hints: hintLevel }));
   }
 
   function flash(text: string, ms = 1600) {
@@ -136,7 +148,7 @@
   async function finish() {
     await saveResult({ game: 'fjala', id, won, score: guesses.length, finishedAt: Date.now() });
     if (practice) {
-      localStorage.removeItem(`fjala:v2:${id}`);
+      localStorage.removeItem(`fjala:v3:${id}`);
       localStorage.removeItem(PRACTICE_KEY);
     }
     record = stats(await results('fjala'));
@@ -161,6 +173,13 @@
       marks = result.marks;
       answer = result.answer ?? '';
       current = [];
+      settled = false;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        shown = guesses.length;
+        settled = true;
+        celebrate = won;
+      }, ms(REVEAL_MS));
       save();
       announce();
       if (done) await finish();
@@ -221,6 +240,10 @@
     answer = '';
     current = [];
     revealRow = -1;
+    shown = 0;
+    settled = true;
+    celebrate = false;
+    clearTimeout(settleTimer);
     record = null;
     message = '';
     hint = null;
@@ -228,7 +251,7 @@
     let saved: string[] = [];
     let savedHints = 0;
     try {
-      const raw = JSON.parse(localStorage.getItem(`fjala:v2:${id}`) ?? 'null');
+      const raw = JSON.parse(localStorage.getItem(`fjala:v3:${id}`) ?? 'null');
       if (Array.isArray(raw?.guesses)) {
         saved = raw.guesses
           .filter((g: unknown) => typeof g === 'string' && lengthOf(g) === WORD_LENGTH)
@@ -245,6 +268,7 @@
         guesses = saved.slice(0, result.marks.length);
         marks = result.marks;
         answer = result.answer ?? '';
+        shown = guesses.length;
         if (done) {
           flash(won ? 'E gjete.' : answer.toUpperCase(), 0);
           record = stats(await results('fjala'));
@@ -299,56 +323,70 @@
 
 <main>
   <div class="game">
-    <div class="modes">
-      {#if practice}
-        <button class="mode-btn" onclick={daily}>Loja e ditës</button>
-      {:else}
-        <span class="mode">Loja e ditës</span>
-      {/if}
-      <button class="mode-btn primary" onclick={newRound}>Lojë e re</button>
-    </div>
-
-    <div class="top">
-      <button class="ctl" onclick={() => (showIntro = true)} aria-label="Si luhet" aria-keyshortcuts="?" data-tip="Si luhet · ?">
-        <IconHelp size={22} stroke={1.5} />
-      </button>
-      <p class="message" aria-live="polite">{message}</p>
-      <button
-        class="ctl hint-btn"
-        onclick={askHint}
-        disabled={!ready || done || hinting || hintLevel >= MAX_HINT}
-        aria-label="Ndihmë"
-        data-tip="Ndihmë"
-      >
-        <IconBulb size={22} stroke={1.5} />
-      </button>
+    <div class="toolbar">
+      <span class="tools">
+        <button class="ctl" onclick={() => (showIntro = true)} aria-label="Si luhet" aria-keyshortcuts="?" data-tip="Si luhet · ?">
+          <IconHelp size={22} stroke={1.5} />
+        </button>
+        <button
+          class="ctl"
+          onclick={askHint}
+          disabled={!ready || done || hinting || hintLevel >= MAX_HINT}
+          aria-label="Ndihmë"
+          data-tip="Ndihmë"
+        >
+          <IconBulb size={22} stroke={1.5} />
+        </button>
+      </span>
+      <span class="title">
+        <span class="name">Fjala</span>
+        <span class="mode">{practice ? 'Stërvitje' : 'Loja e ditës'}</span>
+      </span>
+      <span class="tools right">
+        {#if practice}
+          <button class="mode-btn" onclick={daily}>Sot</button>
+        {/if}
+        <button class="mode-btn primary" onclick={newRound}>Lojë e re</button>
+      </span>
     </div>
 
     {#if hint && !done}
-      <p class="hint" aria-live="polite">
+      <p class="hint" aria-live="polite" transition:slide={{ duration: ms(220) }}>
         {hint.hint}{#if hint.first}<span class="first">Fillon me <strong>{hint.first}</strong></span>{/if}
       </p>
     {/if}
 
-    <div class="board" aria-label="Provat">
-      {#each rows as row, r (r)}
-        <div class="row" class:shake={shake && r === guesses.length}>
-          {#each row as cell, i (i)}
-            <span
-              class="tile {cell.mark ?? ''}"
-              class:typed={!!cell.char && !cell.mark}
-              class:reveal={r === revealRow}
-              style="--i: {i}"
-            >
-              {cell.char}
-            </span>
-          {/each}
-        </div>
-      {/each}
+    <div class="stage">
+      <p class="toast" class:show={!!message && !done} aria-live="polite">{done ? '' : message}</p>
+      {#key id}
+      <div class="board" aria-label="Provat" in:scale={{ start: 0.96, duration: ms(260), easing: cubicOut }}>
+        {#each rows as row, r (r)}
+          <div
+            class="row"
+            class:shake={shake && r === guesses.length}
+            class:win={celebrate && r === guesses.length - 1}
+          >
+            {#each row as cell, i (i)}
+              <span
+                class="tile {cell.mark ?? ''}"
+                class:typed={!!cell.char && !cell.mark}
+                class:reveal={r === revealRow}
+                style="--i: {i}"
+              >
+                {cell.char}
+              </span>
+            {/each}
+          </div>
+        {/each}
+      </div>
+      {/key}
     </div>
 
-    {#if done}
-      <div class="end">
+    {#if showEnd}
+      <div class="end" in:rise={{ delay: won ? 500 : 150 }}>
+        <p class="end-title">
+          {#if won}{message}{:else}Fjala ishte <em>{answer}</em>{/if}
+        </p>
         {#if record}
           <dl class="stats">
             <div><dt>Luajtur</dt><dd>{record.played}</dd></div>
@@ -367,43 +405,36 @@
           <p class="end-note">Fjala e re e ditës vjen nesër.</p>
         {/if}
       </div>
+    {:else}
+      <div class="keyboard" class:inactive={!ready} in:rise>
+        {#each KEYBOARD as keyRow, r (r)}
+          <div class="key-row">
+            {#each keyRow as key (key)}
+              <button
+                class="key {keys.get(key) ?? ''}"
+                class:wide={key === 'enter' || key === 'backspace'}
+                onclick={() => press(key)}
+                aria-label={key === 'enter' ? 'Dërgo' : key === 'backspace' ? 'Fshi' : key}
+              >
+                {#if key === 'backspace'}
+                  <IconBackspace size={20} stroke={1.5} />
+                {:else if key === 'enter'}
+                  Dërgo
+                {:else}
+                  {key}
+                {/if}
+              </button>
+            {/each}
+          </div>
+        {/each}
+      </div>
     {/if}
-
-    <div class="keyboard" class:inactive={!ready} class:hidden={done}>
-      {#each KEYBOARD as keyRow, r (r)}
-        <div class="key-row">
-          {#each keyRow as key (key)}
-            <button
-              class="key {keys.get(key) ?? ''}"
-              class:wide={key === 'enter' || key === 'backspace'}
-              onclick={() => press(key)}
-              disabled={done}
-              aria-label={key === 'enter' ? 'Dërgo' : key === 'backspace' ? 'Fshi' : key}
-            >
-              {#if key === 'backspace'}
-                <IconBackspace size={20} stroke={1.5} />
-              {:else if key === 'enter'}
-                Dërgo
-              {:else}
-                {key}
-              {/if}
-            </button>
-          {/each}
-        </div>
-      {/each}
-    </div>
   </div>
-
-  <p class="credit">
-    Frymëzuar nga <a href="https://www.nytimes.com/games/wordle" target="_blank" rel="noopener"
-      >Wordle</a
-    >, përshtatur për shqipen.
-  </p>
 </main>
 
 {#if showIntro}
-  <div class="intro-backdrop" role="presentation" onclick={closeIntro}></div>
-  <div class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+  <div class="intro-backdrop" role="presentation" onclick={closeIntro} transition:fade={{ duration: ms(200) }}></div>
+  <div class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" transition:sheet>
     <p class="eyebrow">Si luhet</p>
     <h2 id="intro-title">Fjala</h2>
     <p class="intro-lede">
@@ -439,6 +470,11 @@
       </li>
     </ol>
     <button class="btn start" onclick={closeIntro}>Fillo</button>
+    <p class="credit">
+      Frymëzuar nga <a href="https://www.nytimes.com/games/wordle" target="_blank" rel="noopener"
+        >Wordle</a
+      >, përshtatur për shqipen.
+    </p>
   </div>
 {/if}
 
@@ -449,241 +485,81 @@
     overflow-x: clip;
   }
 
-  .modes {
-    width: 100%;
-    max-width: 330px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: calc(-1 * var(--spacing-lg));
-  }
-
-  .mode-btn {
-    cursor: pointer;
-    padding: var(--spacing-sm) var(--spacing-md);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--text-secondary);
-  }
-
-  .mode-btn.primary {
-    color: var(--link-primary);
-  }
-
-  .mode-btn:hover {
-    background-color: var(--bg-secondary);
-  }
-
-  .top .hint-btn {
-    justify-self: end;
-    grid-column: 3;
-  }
-
-  .ctl:disabled {
-    opacity: 0.3;
-    cursor: default;
-  }
-
-  .hint {
-    max-width: 330px;
-    margin: calc(-1 * var(--spacing-md)) 0 0;
-    text-align: center;
-    line-height: 1.45;
-    color: var(--text-secondary);
-    text-wrap: balance;
-  }
-
-  .first {
-    display: block;
-    margin-top: var(--spacing-sm);
-  }
-
-  .first strong {
-    color: var(--text-primary);
-    text-transform: uppercase;
-  }
-
   .game,
   .intro {
     --present: var(--link-primary);
-    --absent: color-mix(in srgb, var(--text-secondary) 28%, var(--bg-primary));
+    --absent: color-mix(in srgb, var(--text-secondary) 30%, var(--bg-primary));
+    --ink-ring: color-mix(in srgb, var(--text-secondary) 55%, transparent);
   }
 
+  /* The game fills the screen below the header: toolbar on top, board in the
+     middle sized to whatever height is left, keyboard at thumb height. */
   .game {
+    flex: 1 0 auto;
     width: 100%;
-    max-width: 460px;
+    max-width: 480px;
     margin: 0 auto;
-    padding: var(--spacing-2xxl) var(--spacing-xl) var(--spacing-xl);
+    /* 16px under the header: the toolbar is its own row, not part of the bar above. */
+    padding: var(--spacing-xl) var(--spacing-md) max(var(--spacing-md), env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: var(--spacing-xxl);
-    font-family: var(--sans-serif);
-  }
-
-  .top {
-    width: 100%;
-    max-width: 330px;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-  }
-
-  .mode {
-    padding: var(--spacing-sm) var(--spacing-md);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-  }
-
-  .keyboard.hidden {
-    display: none;
-  }
-
-  .end {
-    text-align: center;
-  }
-
-  .stats {
-    display: flex;
-    justify-content: center;
-    gap: var(--spacing-xxl);
-    margin: 0 0 var(--spacing-xxl);
-  }
-
-  .stats div {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: var(--spacing-sm);
-  }
-
-  .stats dt {
-    font-size: var(--text-sm);
-    color: var(--text-secondary);
-  }
-
-  .stats dd {
-    margin: 0;
-    font-size: var(--text-lg2);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .stats small {
-    font-size: var(--text-sm);
-    color: var(--text-secondary);
-    margin-left: 1px;
-  }
-
-  .end-actions {
-    display: flex;
     justify-content: center;
     gap: var(--spacing-md);
+    font-family: var(--sans-serif);
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
-  .end-actions .btn {
-    display: inline-flex;
-  }
-
-  .end-actions .primary {
-    color: var(--link-primary);
-    font-weight: 600;
-  }
-
-  .end-note {
-    font-size: var(--text-sm);
-    color: var(--text-secondary);
-    margin: var(--spacing-lg) 0 0;
-  }
-
-  .message {
-    min-height: 1.5rem;
-    margin: 0;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-align: center;
-  }
-
-  .ctl {
-    cursor: pointer;
+  /* Size containment lets the tiles scale to the room this box is given. */
+  .stage {
     position: relative;
-    display: flex;
-    justify-self: start;
-    padding: var(--spacing-md);
-    border-radius: var(--radius-md);
-    color: var(--text-secondary);
-    transition:
-      color 0.15s ease,
-      background-color 0.15s ease;
-  }
-
-  .ctl:hover {
-    color: var(--text-primary);
-    background-color: var(--bg-secondary);
-  }
-
-  [data-tip]::after {
-    content: attr(data-tip);
-    position: absolute;
-    top: calc(100% + var(--spacing-sm));
-    left: 50%;
-    transform: translateX(-50%);
-    padding: var(--spacing-sm) var(--spacing-md);
-    border-radius: var(--radius-sm);
-    background-color: var(--text-primary);
-    color: var(--bg-primary);
-    font-size: var(--text-sm);
-    line-height: 1.4;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-  }
-
-  @media (hover: none) {
-    [data-tip]::after {
-      display: none;
-    }
-  }
-
-  @media (hover: hover) {
-    [data-tip]:hover::after {
-      opacity: 1;
-      transition-delay: 0.4s;
-    }
+    flex: 1 1 0;
+    min-height: 13rem;
+    container-type: size;
+    display: grid;
+    place-items: center;
   }
 
   .board {
+    --gap: 6px;
+    --tile: min(3.6rem, calc((100cqw - 4 * var(--gap)) / 5), calc((100cqh - 5 * var(--gap)) / 6));
     display: grid;
-    gap: 6px;
+    gap: var(--gap);
   }
 
   .row {
     display: grid;
-    grid-template-columns: repeat(5, 3.6rem);
-    gap: 6px;
+    grid-template-columns: repeat(5, var(--tile));
+    gap: var(--gap);
   }
 
+  /* Letters on the board are game pieces, set in the heading face so they
+     read bold and plain at a glance; the keyboard below stays in Inter. The border is
+     always there but clear, so inking a tile never shifts its letter. */
   .tile {
     box-sizing: border-box;
     aspect-ratio: 1;
     display: grid;
     place-items: center;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
+    border: 1.5px solid transparent;
+    border-radius: var(--tile-radius);
     background-color: var(--game-empty);
-    font-size: var(--text-xl);
+    font-family: var(--sans-heading);
+    font-size: calc(var(--tile) * 0.5);
     font-weight: 600;
+    line-height: 1;
     text-transform: uppercase;
-    user-select: none;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
   }
 
+  /* A typed letter sits in a blank slot ringed in ink, waiting to be judged. */
   .tile.typed {
-    border-color: color-mix(in srgb, var(--text-secondary) 60%, transparent);
-    animation: pop 0.1s ease;
+    background-color: var(--bg-primary);
+    border-color: var(--ink-ring);
+    animation: pop 0.14s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
 
   .tile.correct,
@@ -707,36 +583,59 @@
   }
 
   .tile.reveal {
-    animation: flip 0.45s ease both;
+    animation: flip 0.45s ease-in-out both;
     animation-delay: calc(var(--i) * 0.12s);
   }
 
+  /* After the last flip lands, the winning row hops one tile after another. */
+  .row.win .tile {
+    animation: hop 0.5s cubic-bezier(0.3, 0.8, 0.4, 1) both;
+    animation-delay: calc(var(--i) * 0.08s);
+  }
+
   @keyframes pop {
-    50% {
-      transform: scale(1.08);
+    0% {
+      transform: scale(0.88);
+    }
+    60% {
+      transform: scale(1.1);
     }
   }
 
   @keyframes flip {
     0% {
-      transform: rotateX(0);
-      background-color: var(--game-empty);
+      transform: perspective(240px) rotateX(0);
+      background-color: var(--bg-primary);
+      border-color: var(--ink-ring);
       color: var(--text-primary);
     }
     49% {
-      background-color: var(--game-empty);
+      background-color: var(--bg-primary);
+      border-color: var(--ink-ring);
       color: var(--text-primary);
     }
     50% {
-      transform: rotateX(90deg);
+      transform: perspective(240px) rotateX(-90deg);
     }
     100% {
-      transform: rotateX(0);
+      transform: perspective(240px) rotateX(0);
+    }
+  }
+
+  @keyframes hop {
+    40% {
+      transform: translateY(-28%);
+    }
+    70% {
+      transform: translateY(4%);
+    }
+    100% {
+      transform: translateY(0);
     }
   }
 
   .shake {
-    animation: shake 0.35s ease;
+    animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
   }
 
   @keyframes shake {
@@ -751,10 +650,10 @@
   }
 
   .keyboard {
-    width: 100%;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    transition: opacity 0.3s ease;
   }
 
   .keyboard.inactive {
@@ -771,29 +670,32 @@
   .key {
     cursor: pointer;
     flex: 1;
-    max-width: 2.6rem;
-    height: 3.25rem;
+    max-width: 2.75rem;
+    height: clamp(2.75rem, 7dvh, 3.5rem);
     display: grid;
     place-items: center;
-    border-radius: var(--radius-md);
-    background-color: var(--bg-secondary);
+    border-radius: var(--tile-radius);
+    background-color: var(--game-empty);
     color: var(--text-primary);
     font-size: var(--text-md);
     font-weight: 600;
     text-transform: uppercase;
-    user-select: none;
-    transition: background-color 0.2s ease;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease,
+      transform 0.08s ease;
   }
 
   .key.wide {
     flex: 1.6;
-    max-width: 4.2rem;
+    max-width: 4.4rem;
     font-size: var(--text-sm);
     text-transform: none;
   }
 
   .key:active {
-    transform: scale(0.95);
+    transform: scale(0.92);
+    background-color: color-mix(in srgb, var(--game-empty) 70%, var(--text-secondary));
   }
 
   .key.correct,
@@ -815,95 +717,14 @@
     color: var(--text-secondary);
   }
 
-  .key:disabled {
-    cursor: default;
-  }
-
-  .credit {
-    font-family: var(--sans-serif);
-    font-size: var(--text-sm);
-    color: var(--text-secondary);
-    text-align: center;
-    margin: auto 0 0;
-    padding: var(--spacing-xxl) var(--spacing-xxl) var(--spacing-xl);
-  }
-
-  .credit a {
-    color: var(--text-secondary);
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--text-secondary) 40%, transparent);
-    text-underline-offset: 3px;
-  }
-
-  .credit a:hover {
-    color: var(--link-primary);
-  }
-
-  .intro-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-  }
-
-  .intro {
-    position: fixed;
-    z-index: 11;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: min(92vw, 380px);
-    padding: var(--spacing-xxl);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-xl);
-    background-color: var(--bg-primary);
-    font-family: var(--sans-serif);
-  }
-
-  .eyebrow {
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--link-primary);
-    margin: 0 0 var(--spacing-md);
-  }
-
-  .intro h2 {
-    font-size: var(--text-xl);
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.025em;
-    margin: 0 0 var(--spacing-md);
-  }
-
-  .intro-lede {
-    color: var(--text-secondary);
-    line-height: 1.45;
-    margin: 0 0 var(--spacing-xxl);
-  }
-
-  .intro ol {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 var(--spacing-xxl);
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-xl);
+  .end {
+    padding: var(--spacing-md) 0 var(--spacing-lg);
   }
 
   .intro li {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-md);
-    line-height: 1.45;
-    color: var(--text-secondary);
-  }
-
-  .intro strong {
-    color: var(--text-primary);
+    gap: var(--spacing-sm);
   }
 
   .demo {
@@ -912,23 +733,21 @@
   }
 
   .mini {
-    box-sizing: border-box;
     width: 2rem;
     height: 2rem;
     display: grid;
     place-items: center;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background-color: var(--game-empty);
     color: var(--text-primary);
-    font-size: var(--text-sm);
+    font-family: var(--sans-heading);
+    font-size: 0.95rem;
     font-weight: 600;
+    font-style: normal;
   }
 
   .mini.correct,
-  .mini.present,
-  .mini.absent {
-    border-color: transparent;
+  .mini.present {
     color: var(--bg-primary);
   }
 
@@ -945,24 +764,18 @@
     color: var(--text-secondary);
   }
 
-  .start {
-    display: flex;
-    justify-content: center;
-    box-sizing: border-box;
-    width: 100%;
-    font-weight: 600;
-    color: var(--link-primary);
+  /* On wide screens keep the keyboard close to the board instead of at the
+     bottom of a tall window. */
+  @media (min-width: 601px) {
+    .game {
+      padding-top: var(--spacing-xxl);
+    }
+    .stage {
+      max-height: calc(6 * 3.6rem + 5 * 6px + var(--spacing-md));
+    }
   }
 
   @media (max-width: 600px) {
-    .game {
-      padding-top: var(--spacing-xxl);
-      padding-left: var(--spacing-md);
-      padding-right: var(--spacing-md);
-    }
-    .row {
-      grid-template-columns: repeat(5, 3.25rem);
-    }
     .key-row {
       gap: 4px;
     }

@@ -69,17 +69,17 @@
   }
 
   .page-title {
-    font-family: var(--serif-display);
-    font-size: 2.4rem;
+    font-family: var(--sans-heading);
+    font-size: var(--text-2xl);
     font-weight: 600;
-    letter-spacing: 0;
+    letter-spacing: -0.02em;
     line-height: 1.1;
     color: var(--text-primary);
     margin: 0 0 var(--spacing-sm);
   }
 
   .page-desc {
-    font-family: var(--serif);
+    font-family: var(--sans-serif);
     color: var(--text-secondary);
     font-size: var(--text-md);
     line-height: 1.5;
@@ -116,10 +116,10 @@
   }
 
   .post .title {
-    font-family: var(--serif);
-    font-size: 1.15rem;
-    font-weight: 400;
-    line-height: 1.4;
+    font-family: var(--sans-heading);
+    font-size: var(--text-lg);
+    font-weight: 500;
+    line-height: 1.35;
     letter-spacing: 0;
     color: var(--text-primary);
     margin: 0;

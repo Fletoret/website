@@ -189,7 +189,7 @@
   {/if}
 
   <!-- https://kit.svelte.dev/docs/link-options -->
-  <div class="post-container" data-sveltekit-reload>
+  <div class="post-container literary" data-sveltekit-reload>
     <div class="post-header">
       {#if post.human_date}
         <div class="meta-time">

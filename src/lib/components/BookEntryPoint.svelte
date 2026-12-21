@@ -154,11 +154,10 @@
     align-self: center;
     aspect-ratio: 5 / 8;
     border-radius: var(--radius-sm);
-    /* A tight contact shadow and a soft, lower one, so the cover reads as
-       a book lying on the header. */
-    box-shadow:
-      0 1px 2px rgb(0 0 0 / 0.12),
-      0 10px 24px -8px rgb(0 0 0 / 0.35);
+    /* Flat: a hairline edge rather than a drop shadow, so a pale cover
+       still separates from the tinted header. */
+    outline: 1px solid var(--border-color);
+    outline-offset: -1px;
   }
 
   .thumbnail img {
@@ -179,10 +178,11 @@
   }
 
   .title {
-    font-family: var(--serif-display);
+    font-family: var(--sans-heading);
     font-weight: 600;
     color: var(--text-primary);
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl);
+    letter-spacing: -0.015em;
     /* Tight, and trimmed above the capitals, so the row gap is the only
        space above the letters. */
     line-height: 1.05;
@@ -313,7 +313,7 @@
     }
 
     .title {
-      font-size: var(--text-xl);
+      font-size: var(--text-lg2);
     }
   }
 </style>

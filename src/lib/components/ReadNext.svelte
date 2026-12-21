@@ -46,10 +46,11 @@
 
   .read-next .left .title {
     color: var(--text-primary);
-    font-family: var(--serif-display);
+    font-family: var(--sans-heading);
     font-weight: 600;
-    font-size: var(--text-xl);
-    line-height: 1.25;
+    font-size: var(--text-lg);
+    letter-spacing: 0;
+    line-height: 1.3;
   }
 
   .read-next .icon {

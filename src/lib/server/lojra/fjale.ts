@@ -1,5 +1,5 @@
 import { lengthOf, TARGET_COUNT } from '#lib/lojra/shared.js';
-import { answerWords, hintFor, lexicon, seeded } from './fjalor.js';
+import { answerWords, deckDay, dealt, hintFor, lexicon, seeded } from './fjalor.js';
 
 /** Word lengths per round: the puzzle gets longer as it goes. */
 const LENGTHS = [...Array(8).fill(4), ...Array(8).fill(5), ...Array(7).fill(6)] as number[];
@@ -30,10 +30,26 @@ export function fjalePuzzle(id: string): Round[] {
     [...new Set(LENGTHS)].map((len) => [len, answerWords(len, TARGET_FREQ)] as const),
   );
   const used = new Set<string>();
+  // Daily puzzles deal each length's words from its own deck: a day takes the
+  // next 8 (or 7) cards, so a word only returns once the whole pool of that
+  // length has been used, rather than turning up again within the week.
+  const day = deckDay(id);
+  const perDay = new Map<number, number>();
+  for (const len of LENGTHS) perDay.set(len, (perDay.get(len) ?? 0) + 1);
+  const dealtSoFar = new Map<number, number>();
 
   const rounds = LENGTHS.map((len) => {
     const pool = pools.get(len)!;
-    let pick = pool[Math.floor(rand() * pool.length)];
+    let pick: (typeof pool)[number];
+    if (day !== null) {
+      const nth = dealtSoFar.get(len) ?? 0;
+      dealtSoFar.set(len, nth + 1);
+      pick = dealt(`fjale:${len}`, pool, day * perDay.get(len)! + nth);
+    } else {
+      pick = pool[Math.floor(rand() * pool.length)];
+    }
+    // Two rounds with the same letters would be one round twice; the rare
+    // clash falls back to a random pick.
     for (let i = 0; i < 50 && used.has(anagramKey(pick.word)); i++) {
       pick = pool[Math.floor(rand() * pool.length)];
     }

@@ -1,7 +1,6 @@
 <script lang="ts">
   import MoonIcon from '#lib/icons/MoonIcon.svelte';
   import SunIcon from '#lib/icons/SunIcon.svelte';
-  import MenuIcon from '#lib/icons/MenuIcon.svelte';
   import { page } from '$app/state';
   import { chooseTheme, getAndLoadTheme } from '#lib/theme.js';
   interface Props {
@@ -10,8 +9,6 @@
   }
 
   let { borderBottom = true, bgSecondary = false }: Props = $props();
-
-  let menuOpen = $state(false);
 
   const links = [
     { href: '/lojra', label: 'Lojra' },
@@ -36,13 +33,6 @@
   }
 </script>
 
-<svelte:window
-  onkeydown={(e) => e.key === 'Escape' && (menuOpen = false)}
-  onclick={(e) => {
-    if (menuOpen && !(e.target as Element).closest?.('.nav-menu')) menuOpen = false;
-  }}
-/>
-
 <header
   class:border-bottom={borderBottom}
   class:bg-primary-glassy={!bgSecondary}
@@ -50,29 +40,17 @@
 >
   <div id="header-content-wrapper">
     <section class="nav-items">
-      <a class="link" href="/">Fletoret</a>
+      <a class="link brand" href="/">Fletoret</a>
     </section>
 
-    <section class="nav-items nav-menu">
-      <nav class="links" class:open={menuOpen} id="site-menu" aria-label="Menyja">
+    <section class="nav-items">
+      <nav class="links" aria-label="Menyja">
         {#each links as link (link.href)}
-          <a
-            class="link"
-            aria-current={isActive(link.href) ? 'page' : undefined}
-            href={link.href}
-            onclick={() => (menuOpen = false)}>{link.label}</a
+          <a class="link" aria-current={isActive(link.href) ? 'page' : undefined} href={link.href}
+            >{link.label}</a
           >
         {/each}
       </nav>
-      <button
-        class="menu-toggle"
-        onclick={() => (menuOpen = !menuOpen)}
-        aria-expanded={menuOpen}
-        aria-controls="site-menu"
-        aria-label="Menyja"
-      >
-        <div class="icon"><MenuIcon /></div>
-      </button>
       <button id="theme-icon" onclick={switchTheme} aria-label="Ndrysho temën">
         <div class="icon">
           {#if theme === 'dark'}
@@ -133,21 +111,9 @@
     background-color: var(--bg-secondary);
   }
 
-  /* #toc-header {
-    position: absolute;
-    top: 4rem;
-    right: 1rem;
-    max-height: 80vh;
-    overflow: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-    background-color: var(--bg-primary);
-    border: solid 1px var(--border-color);
-    padding: var(--spacing-xl) var(--spacing-lg);
-    border-radius: var(--radius-lg);
-    box-shadow: 0px 10px 15px -3px rgba(0, 0, 0, 0.1);
-  } */
+  .nav-items .link[aria-current='page'] {
+    color: var(--text-primary) !important;
+  }
 
   .icon {
     --size: 36px;
@@ -157,7 +123,6 @@
     padding: var(--spacing-md);
     border-radius: var(--radius-md);
     color: var(--text-secondary);
-    /* background-color: var(--bg-primary); */
   }
   .icon:hover {
     cursor: pointer;
@@ -171,10 +136,6 @@
     gap: var(--spacing-sm);
   }
 
-  .menu-toggle {
-    display: none;
-  }
-
   .border-bottom {
     border-bottom: solid 1px var(--border-color);
   }
@@ -182,34 +143,20 @@
   @media (max-width: 600px) {
     #header-content-wrapper {
       max-width: 100%;
-      padding-left: var(--spacing-xxl);
-      padding-right: var(--spacing-xxl);
+      padding-left: var(--spacing-xl);
+      padding-right: var(--spacing-xl);
     }
 
-    .menu-toggle {
-      display: flex;
+    .nav-items {
+      gap: 0;
     }
 
     .links {
-      display: none;
-      position: absolute;
-      top: calc(100% + var(--spacing-sm));
-      right: var(--spacing-xxl);
-      flex-direction: column;
-      align-items: stretch;
-      min-width: 11rem;
-      padding: var(--spacing-sm);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      background-color: var(--bg-primary);
+      gap: 0;
     }
 
-    .links.open {
-      display: flex;
-    }
-
-    .nav-items .links .link {
-      padding: var(--spacing-lg);
+    .nav-items .link {
+      padding: var(--spacing-md);
     }
   }
 </style>

@@ -8,10 +8,19 @@
 
   let { author }: Props = $props();
   let progressState = $derived(author.progressState || 'missing');
+
+  // Life years for the caption, only when both ends are known: a lone birth
+  // year would read as "still living".
+  let years = $derived.by(() => {
+    const person = author.author as { birthDate?: unknown; deathDate?: unknown } | undefined;
+    const birth = String(person?.birthDate ?? '').slice(0, 4);
+    const death = String(person?.deathDate ?? '').slice(0, 4);
+    return birth && death ? `${birth}–${death}` : '';
+  });
 </script>
 
 <ImageCardWrapper href="/{author.folder}/" {progressState}>
-  <div class="card" class:unavailable={progressState === 'missing'}>
+  <figure class="card" class:unavailable={progressState === 'missing'}>
     <div class="img-wrapper">
       <img
         src={author.thumbnail}
@@ -19,132 +28,92 @@
         loading="lazy"
       />
     </div>
-    <div class="content">
-      <div class="name">{author.name}</div>
-    </div>
-  </div>
+    <figcaption class="content">
+      <span class="name">{author.name}</span>
+      {#if years}<span class="years">{years}</span>{/if}
+    </figcaption>
+  </figure>
 </ImageCardWrapper>
 
 <style>
+  /* The portrait with its caption beneath it, instead of the name over a
+     dark scrim. Fills its grid cell, so the homepage grid sets the size at
+     every width. */
   .card {
-    --width: 200px;
-    --height: 240px;
-    position: relative;
-    max-width: var(--width);
-    min-width: var(--width);
-    max-height: var(--height);
-    min-height: var(--height);
-    border-radius: var(--radius-xl);
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
     cursor: pointer;
   }
-  .card .img-wrapper {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    border-radius: inherit;
-    object-fit: cover;
-    max-height: inherit;
-  }
 
+  /* 4:5 is the old 200x240 card's proportion, rounded to a print ratio.
+     Fixed by the frame rather than the photo, since a couple of portraits
+     are landscape. */
   .img-wrapper {
-    width: 300px;
-    height: 300px;
+    position: relative;
+    aspect-ratio: 4 / 5;
     overflow: hidden;
+    border-radius: var(--radius-xl);
+    background-color: var(--bg-secondary);
   }
 
+  /* Out of flow, so the photo's own size can't stretch the frame past 4:5
+     (it did, unevenly, card by card). */
   .img-wrapper img {
+    position: absolute;
+    inset: 0;
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: all 0.3s ease;
+    transition: transform 0.3s ease;
   }
 
   .card:hover img {
-    transform: scale(1.1);
+    transform: scale(1.06);
   }
 
-  .card .content {
-    font-family: var(--sans-serif-display);
-    position: absolute;
-    bottom: 0px;
-    padding: var(--spacing-xl);
-    width: 100%;
-    height: 60%;
-    border-bottom-left-radius: inherit;
-    border-bottom-right-radius: inherit;
-    background: linear-gradient(to top, rgba(26, 20, 12, 0.82) 18%, rgba(26, 20, 12, 0));
+  .content {
     display: flex;
     flex-direction: column;
-    justify-content: end;
-    color: #fff;
-    gap: 0.5rem;
+    gap: 2px;
   }
 
-  .card .content .name {
-    font-family: var(--serif-display);
-    font-size: var(--text-lg2);
-    line-height: 1.1;
+  .name {
+    font-family: var(--sans-heading);
+    font-weight: 600;
+    font-size: var(--text-md);
+    letter-spacing: 0;
+    line-height: 1.3;
+    color: var(--text-primary);
+    transition: color 0.15s ease;
+    text-wrap: balance;
+  }
+
+  .card:hover .name {
+    color: var(--link-primary);
+  }
+
+  .years {
+    font-family: var(--sans-serif);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
   }
 
   .unavailable {
-    opacity: 0.2;
-    /* filter: grayscale(); */
+    opacity: 0.35;
     cursor: default;
   }
 
-  .card:hover :global(.label) {
-    display: flex;
-    color: white;
-    font-size: 0.85rem;
-    margin-left: var(--spacing-lg);
+  .unavailable:hover img {
+    transform: none;
   }
 
-  @media (max-width: 900px) {
-    .card {
-      --width: 160px;
-      --height: 185px;
-    }
+  .unavailable:hover .name {
+    color: var(--text-primary);
   }
 
-  /* Narrow screens: cards fill their grid cell instead of a fixed width,
-     so the 2-column layout keeps even gutters and scales with the viewport. */
-  @media (max-width: 600px) {
-    .card {
-      min-width: 0;
-      max-width: 100%;
-      min-height: 0;
-      max-height: none;
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      overflow: hidden;
-      border-radius: var(--radius-lg);
-    }
-    .card .img-wrapper,
-    .img-wrapper {
-      width: 100%;
-      height: 100%;
-      max-height: none;
-    }
-    /* A shorter, denser scrim: at 60% it was washing out the portraits in a
-       card less than half the desktop width. */
-    .card .content {
-      padding: var(--spacing-lg);
-      height: 50%;
-      background: linear-gradient(
-        to top,
-        rgba(26, 20, 12, 0.85) 12%,
-        rgba(26, 20, 12, 0)
-      );
-    }
-    /* Cards are ~18% narrower here than the 200px desktop card, so the name
-       scales with them instead of taking 80% of the content box. */
-    .card .content .name {
-      font-size: var(--text-lg);
-      letter-spacing: -0.01em;
-    }
-    /* 0.2 read as a rendering fault rather than "not published yet". */
-    .unavailable {
-      opacity: 0.4;
-    }
-  }
 </style>

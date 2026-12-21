@@ -3,6 +3,8 @@
   import '#lib/css/lojra.css';
   import CONFIG from '#lib/config.js';
   import { onDestroy, onMount } from 'svelte';
+  import { fade } from 'svelte/transition';
+  import { ms, rise, sheet } from '#lib/lojra/motion.js';
   import {
     IconArrowsShuffle,
     IconBackspace,
@@ -11,6 +13,7 @@
     IconHelp,
     IconPlayerPause,
     IconPlayerPlay,
+    IconX,
   } from '@tabler/icons-svelte';
   import {
     isPractice,
@@ -66,7 +69,7 @@
   const round = $derived(puzzle && !done ? { letters: puzzle.rounds[found.length] } : null);
   const typed = $derived(round ? picked.map((i) => round.letters[i]).join('') : '');
   // Storage keys keep the game's original name so the intro flag survives.
-  const key = $derived(`rrenje:v4:${puzzle?.id}`);
+  const key = $derived(`rrenje:v5:${puzzle?.id}`);
   const skipped = $derived(found.filter((f) => f.skipped).length);
 
   function save() {
@@ -198,6 +201,15 @@
     return [items.slice(0, first), items.slice(first)].filter((r) => r.length);
   }
 
+  /** Where each letter sits, in letter-widths from the top centre. Letters keep
+      their element across a shuffle, so changing these slides them into place. */
+  const spots = $derived.by(() => {
+    const rows = rowsOf(order);
+    const at = new Map<number, { x: number; y: number }>();
+    rows.forEach((row, y) => row.forEach((i, c) => at.set(i, { x: c - (row.length - 1) / 2, y })));
+    return { at, rows: rows.length };
+  });
+
   function shuffle() {
     const next = [...order];
     for (let i = next.length - 1; i > 0; i--) {
@@ -265,7 +277,7 @@
     record = null;
     loadError = false;
     try {
-      const saved = JSON.parse(localStorage.getItem(`rrenje:v4:${p.id}`) ?? 'null') as Partial<Saved> | null;
+      const saved = JSON.parse(localStorage.getItem(`rrenje:v5:${p.id}`) ?? 'null') as Partial<Saved> | null;
       if (Array.isArray(saved?.found)) {
         // Keep saved answers only while they still fit their rounds in order.
         const ok: Found[] = [];
@@ -327,29 +339,8 @@
 
 <main>
   <div class="game">
-    <div class="modes">
-      {#if practice}
-        <button class="mode-btn" onclick={daily}>Loja e ditës</button>
-      {:else}
-        <span class="mode">Loja e ditës</span>
-      {/if}
-      <button class="mode-btn primary" onclick={newRound}>Lojë e re</button>
-    </div>
-    <div class="grid" aria-label="{found.length} nga {TARGET_COUNT} fjalë">
-      {#each { length: TARGET_COUNT } as _, i (i)}
-        <span
-          class="square"
-          class:filled={i < found.length}
-          class:rare={!!found[i]?.rare}
-          class:skipped={!!found[i]?.skipped}
-          class:correct={!!correct && i === found.length - 1}
-          title={found[i]?.word ?? ''}
-        ></span>
-      {/each}
-    </div>
-
-    <div class="bar">
-      <span class="left">
+    <div class="toolbar">
+      <span class="tools">
         <button
           class="ctl"
           onclick={() => (paused = !paused)}
@@ -366,21 +357,35 @@
           <IconHelp size={22} stroke={1.5} />
         </button>
       </span>
-      <span class="time">{seconds}<small>s</small></span>
-      <span class="right">
-        <button class="ctl" onclick={shuffle} disabled={done} aria-label="Përziej shkronjat" data-tip="Përziej · Hapësirë">
-          <IconArrowsShuffle size={22} stroke={1.5} />
-        </button>
-        <button class="ctl" onclick={() => (picked = [])} disabled={done} aria-label="Fshi fjalën" data-tip="Fshi · ⌫">
-          <IconBackspace size={22} stroke={1.5} />
-        </button>
+      <span class="title">
+        <span class="name time" aria-label="{seconds} sekonda">{seconds}<small>s</small></span>
+        <span class="mode">{practice ? 'Stërvitje' : 'Loja e ditës'}</span>
+      </span>
+      <span class="tools right">
+        {#if practice}
+          <button class="mode-btn" onclick={daily}>Sot</button>
+        {/if}
+        <button class="mode-btn primary" onclick={newRound}>Lojë e re</button>
       </span>
     </div>
 
+    <div class="grid" aria-label="{found.length} nga {TARGET_COUNT} fjalë">
+      {#each { length: TARGET_COUNT } as _, i (i)}
+        <span
+          class="square"
+          class:filled={i < found.length}
+          class:rare={!!found[i]?.rare}
+          class:skipped={!!found[i]?.skipped}
+          class:just={(!!correct || !!revealed) && i === found.length - 1}
+          title={found[i]?.word ?? ''}
+        ></span>
+      {/each}
+    </div>
+
     {#if done}
-      <div class="end">
-        <p class="end-label">{practice ? 'Stërvitje' : 'Loja e ditës'}</p>
-        <p class="end-time">{seconds}<small>s</small></p>
+      <div class="end" in:rise={{ delay: 250 }}>
+        <p class="mode end-mode">{practice ? 'Stërvitje' : 'Loja e ditës'}</p>
+        <p class="end-title">{seconds} <em>{seconds === 1 ? 'sekondë' : 'sekonda'}</em></p>
         {#if skipped || hintsUsed}
           <p class="end-note">
             {#if skipped}{skipped} të kaluara{/if}{#if skipped && hintsUsed} · {/if}{#if hintsUsed}{hintsUsed}
@@ -406,58 +411,79 @@
         {/if}
       </div>
     {:else if round}
-      <p
-        class="typed"
-        class:shake
-        class:correct={!!correct && !typed}
-        class:revealed={!!revealed && !typed}
-        aria-live="polite"
-      >
-        {typed || correct || revealed}
-      </p>
-
-      <div class="letters" class:hidden={paused}>
-        {#each rowsOf(order) as row, r (r)}
-          <div class="letter-row">
-            {#each row as i (i)}
-              <button class="letter" class:used={picked.includes(i)} onclick={() => pick(i)}>
-                {round.letters[i]}
-              </button>
-            {/each}
-          </div>
-        {/each}
-      </div>
-
-      <div class="help" class:hidden={paused}>
-        <p class="hint" aria-live="polite">
-          {#if hint}
-            {hint.hint}{#if hint.first}<span class="first">Fillon me <strong>{hint.first}</strong></span>{/if}
+      <div class="play">
+        <p
+          class="typed"
+          class:shake
+          class:correct={!!correct && !typed}
+          class:revealed={!!revealed && !typed}
+          aria-live="polite"
+        >
+          {#if typed}
+            {#each [...typed] as ch, i (i)}<span class="ch">{ch}</span>{/each}
+          {:else}
+            {#key correct + revealed}<span class="solved">{correct || revealed}</span>{/key}
           {/if}
         </p>
-        <div class="help-actions">
-          <button class="btn btn-sm" onclick={askHint} disabled={checking || hintLevel >= MAX_HINT}>
-            <IconBulb size={18} stroke={1.5} />
-            {hintLevel === 0 ? 'Ndihmë' : 'Edhe një'}
+
+        {#if paused}
+          <button class="resume" onclick={() => (paused = false)} in:fade={{ duration: ms(180) }}>
+            <IconPlayerPlay size={22} stroke={1.5} /> Vazhdo
           </button>
-          <button class="btn btn-sm" onclick={skip} disabled={checking}>
-            <IconFlag size={18} stroke={1.5} />
-            Kaloje
-          </button>
-        </div>
+        {:else}
+          {#key `${puzzle?.id}:${found.length}`}
+            <div class="letters" style="--rows: {spots.rows}" in:fade={{ duration: ms(120) }}>
+              {#each round.letters as letter, i (i)}
+                {@const at = spots.at.get(i) ?? { x: 0, y: 0 }}
+                <button
+                  class="letter"
+                  class:used={picked.includes(i)}
+                  style="--x: {at.x}; --y: {at.y}; --n: {i}"
+                  onclick={() => pick(i)}
+                >
+                  {letter}
+                </button>
+              {/each}
+            </div>
+          {/key}
+        {/if}
+
+        <p class="hint" aria-live="polite">
+          {#if hint && !paused}
+            {#key hint}
+              <span class="hint-text" in:fade={{ duration: ms(240) }}
+                >{hint.hint}{#if hint.first}<span class="first">Fillon me <strong>{hint.first}</strong></span>{/if}</span
+              >
+            {/key}
+          {/if}
+        </p>
+      </div>
+
+      <div class="actions" class:hidden={paused} in:rise>
+        <button class="act" onclick={askHint} disabled={checking || hintLevel >= MAX_HINT}>
+          <IconBulb size={20} stroke={1.5} />
+          {hintLevel === 0 ? 'Ndihmë' : 'Edhe një'}
+        </button>
+        <button class="act icon-only" onclick={shuffle} aria-label="Përziej shkronjat" data-tip="Përziej · Hapësirë">
+          <IconArrowsShuffle size={22} stroke={1.5} />
+        </button>
+        <button class="act icon-only" onclick={() => (picked = picked.slice(0, -1))} disabled={!picked.length} aria-label="Fshi shkronjën" data-tip="Fshi · ⌫">
+          <IconBackspace size={22} stroke={1.5} />
+        </button>
+        <button class="act" onclick={skip} disabled={checking}>
+          <IconFlag size={20} stroke={1.5} />
+          Kaloje
+        </button>
       </div>
     {:else if loadError}
       <p class="status">Loja nuk u ngarkua. Kontrollo lidhjen dhe provo sërish.</p>
     {/if}
   </div>
-  <p class="credit">
-    Frymëzuar nga <a href="https://18words.com/" target="_blank" rel="noopener">18 Words</a>,
-    përshtatur për shqipen.
-  </p>
 </main>
 
 {#if showIntro}
-  <div class="intro-backdrop" role="presentation" onclick={closeIntro}></div>
-  <div class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+  <div class="intro-backdrop" role="presentation" onclick={closeIntro} transition:fade={{ duration: ms(200) }}></div>
+  <div class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" transition:sheet>
     <p class="eyebrow">Si luhet</p>
     <h2 id="intro-title">23 fjalë</h2>
     <ol>
@@ -479,6 +505,10 @@
       </li>
     </ol>
     <button class="btn start" onclick={closeIntro}>Fillo</button>
+    <p class="credit">
+      Frymëzuar nga <a href="https://18words.com/" target="_blank" rel="noopener">18 Words</a>,
+      përshtatur për shqipen.
+    </p>
   </div>
 {/if}
 
@@ -486,71 +516,334 @@
   .game,
   .intro {
     --good: var(--olive);
-    --sq-empty: var(--game-empty);
     --sq-filled: var(--olive-soft);
     --sq-rare: var(--olive-rare);
   }
 
-  .left {
-    display: flex;
-    gap: var(--spacing-sm);
-  }
-
-  .square.filled.correct {
-    background-color: var(--good);
-    border-color: transparent;
-    transform: scale(1.12);
-  }
-
-  .square {
-    transition:
-      background-color 0.25s ease,
-      transform 0.2s ease;
-  }
-
-  .typed.correct {
-    color: var(--good);
-  }
-
-  /* The page fills the viewport so the credit can sit at the bottom. */
   main {
     display: flex;
     flex-direction: column;
     overflow-x: clip;
   }
 
-  .modes {
+  /* The game fills the screen below the header: progress on top, letters in
+     the middle, the actions where the thumb rests. */
+  .game {
+    flex: 1 0 auto;
     width: 100%;
+    max-width: 440px;
+    max-height: 52rem;
+    margin: 0 auto;
+    /* 16px under the header: the toolbar is its own row, not part of the bar above. */
+    padding: var(--spacing-xl) var(--spacing-xl) max(var(--spacing-xl), env(safe-area-inset-bottom));
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 0 0 var(--spacing-xl);
+    flex-direction: column;
+    align-items: stretch;
+    font-family: var(--sans-serif);
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
-  .modes .mode {
-    margin: 0;
+  /* Pulled out by the buttons' padding so the icons sit on the 16px edge. */
+  .toolbar {
+    margin: 0 calc(-1 * var(--spacing-md));
   }
 
-  .mode-btn {
-    cursor: pointer;
-    padding: var(--spacing-sm) var(--spacing-md);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    font-weight: 600;
+  .time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .time small {
+    margin-left: 1px;
+    font-size: 1rem;
     color: var(--text-secondary);
   }
 
-  .mode-btn.primary {
-    color: var(--link-primary);
+  /* 23 squares as three short rows, like a tally kept in a margin. */
+  .grid {
+    --sq: 1.75rem;
+    --gap: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--gap);
+    max-width: calc(8 * var(--sq) + 7 * var(--gap));
+    margin: var(--spacing-lg) auto 0;
   }
 
-  .mode-btn:hover {
-    background-color: var(--bg-secondary);
+  /* The clear border is only there so a skipped square can turn dashed
+     without shifting its neighbours. */
+  .square {
+    width: var(--sq);
+    height: var(--sq);
+    box-sizing: border-box;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius-md);
+    background-color: var(--game-empty);
+    transition:
+      background-color 0.25s ease,
+      transform 0.2s ease;
+  }
+
+  .square.filled {
+    background-color: var(--sq-filled);
+  }
+
+  .square.rare {
+    background-color: var(--sq-rare);
   }
 
   .square.filled.skipped {
     background-color: transparent;
-    border: 1px dashed color-mix(in srgb, var(--text-secondary) 60%, transparent);
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--text-secondary) 60%, transparent);
+  }
+
+  .square.filled.just {
+    animation: fill 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .square.filled.just:not(.skipped) {
+    background-color: var(--good);
+  }
+
+  @keyframes fill {
+    0% {
+      transform: scale(0.6);
+    }
+    55% {
+      transform: scale(1.18);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .play {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-lg) 0;
+  }
+
+  /* The word being built: capitals, tracked out. */
+  .typed {
+    min-height: 2.75rem;
+    margin: 0;
+    font-family: var(--sans-heading);
+    font-size: 1.9rem;
+    font-weight: 600;
+    line-height: 2.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .ch {
+    display: inline-block;
+    animation: ch-in 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .solved {
+    display: inline-block;
+  }
+
+  .typed.correct {
+    color: var(--good);
+  }
+
+  .typed.correct .solved {
+    animation: solved 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+
+  .typed.revealed {
+    color: var(--text-secondary);
+  }
+
+  .typed.revealed .solved {
+    animation: ch-in 0.3s ease-out;
+  }
+
+  @keyframes ch-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.8);
+    }
+  }
+
+  @keyframes solved {
+    40% {
+      transform: scale(1.14);
+    }
+  }
+
+  .shake {
+    animation: shake 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    color: var(--link-primary);
+  }
+
+  @keyframes shake {
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  /* Letters are placed absolutely so a shuffle can slide them to new spots. */
+  .letters {
+    --s: clamp(4rem, 10dvh, 5rem);
+    --g: var(--spacing-lg);
+    position: relative;
+    width: calc(3 * var(--s) + 2 * var(--g));
+    height: calc(var(--rows) * var(--s) + (var(--rows) - 1) * var(--g));
+  }
+
+  .letter {
+    cursor: pointer;
+    position: absolute;
+    top: 0;
+    left: calc(50% - var(--s) / 2);
+    width: var(--s);
+    height: var(--s);
+    translate: calc(var(--x) * (var(--s) + var(--g))) calc(var(--y) * (var(--s) + var(--g)));
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background-color: var(--game-empty);
+    color: var(--text-primary);
+    font-family: var(--sans-heading);
+    font-size: 1.6rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    animation: letter-in 0.38s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+    animation-delay: calc(var(--n) * 45ms);
+    transition:
+      translate 0.42s cubic-bezier(0.45, 1.25, 0.5, 1),
+      scale 0.12s ease,
+      background-color 0.15s ease,
+      opacity 0.18s ease;
+  }
+
+  @keyframes letter-in {
+    from {
+      opacity: 0;
+      scale: 0.5;
+    }
+  }
+
+  @media (hover: hover) {
+    .letter:not(.used):hover {
+      background-color: color-mix(in srgb, var(--game-empty) 80%, var(--text-secondary));
+    }
+  }
+
+  .letter.used {
+    opacity: 0.25;
+    scale: 0.88;
+    cursor: default;
+  }
+
+  .letter:active:not(.used) {
+    scale: 0.92;
+  }
+
+  .resume {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    height: 46px;
+    padding: 0 var(--spacing-xxl);
+    border-radius: var(--pill);
+    background-color: var(--game-empty);
+    font-weight: 600;
+    color: var(--link-primary);
+  }
+
+  .hint {
+    min-height: 1.45em;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    gap: var(--spacing-md);
+  }
+
+  .actions.hidden {
+    visibility: hidden;
+  }
+
+  .actions [data-tip]::after {
+    top: auto;
+    bottom: calc(100% + var(--spacing-sm));
+  }
+
+  .act {
+    cursor: pointer;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
+    padding: 0 var(--spacing-lg);
+    border-radius: var(--pill);
+    background-color: var(--game-empty);
+    color: var(--text-primary);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      transform 0.1s ease,
+      opacity 0.15s ease;
+  }
+
+  .act.icon-only {
+    width: 46px;
+    padding: 0;
+  }
+
+  .act:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  .act :global(svg) {
+    transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .act:active:not(:disabled) :global(svg) {
+    transform: rotate(-12deg);
+  }
+
+  .act:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .end {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: var(--spacing-xl) 0;
+  }
+
+  .end-mode {
+    margin: 0 0 var(--spacing-md);
+  }
+
+  .end-title {
+    margin-bottom: var(--spacing-md);
+  }
+
+  .words {
+    margin: 0 0 var(--spacing-xxl);
+    font-family: var(--serif);
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    text-wrap: balance;
   }
 
   .skipped-word {
@@ -558,184 +851,9 @@
     text-decoration-color: color-mix(in srgb, var(--text-secondary) 50%, transparent);
   }
 
-  .typed.revealed {
-    color: var(--text-secondary);
-  }
-
-  .help {
-    width: 100%;
-    margin-top: var(--spacing-xxl);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--spacing-lg);
-  }
-
-  .help.hidden {
-    visibility: hidden;
-  }
-
-  .hint {
-    min-height: 1.5em;
-    margin: 0;
-    max-width: 22rem;
-    text-align: center;
-    line-height: 1.45;
-    color: var(--text-secondary);
-    text-wrap: balance;
-  }
-
-  .first {
-    display: block;
-    margin-top: var(--spacing-sm);
-  }
-
-  .first strong {
-    color: var(--text-primary);
-    text-transform: uppercase;
-  }
-
-  .help-actions {
-    display: flex;
-    gap: var(--spacing-md);
-  }
-
-  .help-actions .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-  }
-
-  .help-actions .btn:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-
-  .mode,
-  .end-label {
-    font-size: var(--text-sm);
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    margin: 0 0 var(--spacing-lg);
-  }
-
-  .stats {
-    display: flex;
-    justify-content: center;
-    gap: var(--spacing-xxl);
-    margin: 0 0 var(--spacing-xxl);
-  }
-
-  .stats div {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: var(--spacing-sm);
-  }
-
-  .stats dt {
-    font-size: var(--text-sm);
-    color: var(--text-secondary);
-  }
-
-  .stats dd {
-    margin: 0;
-    font-size: var(--text-lg2);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .end-actions {
-    display: flex;
-    justify-content: center;
-    gap: var(--spacing-md);
-  }
-
-  .end-actions .primary {
-    color: var(--link-primary);
-    font-weight: 600;
-  }
-
-  .end-note {
-    font-size: var(--text-sm);
-    color: var(--text-secondary);
-    margin: var(--spacing-lg) 0 0;
-  }
-
   .status {
     color: var(--text-secondary);
     text-align: center;
-  }
-
-  .credit {
-    font-family: var(--sans-serif);
-    font-size: var(--text-sm);
-    color: var(--text-secondary);
-    text-align: center;
-    margin: auto 0 0;
-    padding: var(--spacing-xxl) var(--spacing-xxl) var(--spacing-xl);
-  }
-
-  .credit a {
-    color: var(--text-secondary);
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--text-secondary) 40%, transparent);
-    text-underline-offset: 3px;
-  }
-
-  .credit a:hover {
-    color: var(--link-primary);
-  }
-
-  .intro-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-  }
-
-  .intro {
-    position: fixed;
-    z-index: 11;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: min(92vw, 380px);
-    padding: var(--spacing-xxl);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-xl);
-    background-color: var(--bg-primary);
-    font-family: var(--sans-serif);
-  }
-
-  .eyebrow {
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--link-primary);
-    margin: 0 0 var(--spacing-md);
-  }
-
-  .intro h2 {
-    font-family: var(--sans-serif);
-    font-size: var(--text-xl);
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.025em;
-    margin: 0 0 var(--spacing-xxl);
-  }
-
-  .intro ol {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 var(--spacing-xxl);
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-xl);
   }
 
   .intro li {
@@ -743,48 +861,41 @@
     grid-template-columns: 5.5rem 1fr;
     gap: var(--spacing-lg);
     align-items: center;
-    font-size: var(--text-md);
-    line-height: 1.45;
-    color: var(--text-secondary);
   }
 
   .demo {
     display: flex;
     gap: 3px;
+    color: var(--text-secondary);
   }
 
   .demo.word {
+    font-family: var(--sans-heading);
+    font-style: normal;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     color: var(--good);
   }
 
   .dot {
-    width: 1.6rem;
-    height: 1.6rem;
+    width: 1.35rem;
+    height: 1.35rem;
     display: grid;
     place-items: center;
-    box-sizing: border-box;
-    border: 1px solid var(--border-color);
     border-radius: 50%;
-    background-color: var(--sq-empty);
+    background-color: var(--game-empty);
     color: var(--text-primary);
-    font-size: var(--text-sm);
+    font-family: var(--sans-heading);
+    font-style: normal;
+    font-size: 0.75rem;
     font-weight: 600;
   }
 
   .sq {
     width: 1.1rem;
     height: 1.1rem;
-    box-sizing: border-box;
-    border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
-    background-color: var(--sq-empty);
-  }
-
-  .sq.filled,
-  .sq.rare {
-    border-color: transparent;
+    background-color: var(--game-empty);
   }
 
   .sq.filled {
@@ -795,232 +906,29 @@
     background-color: var(--sq-rare);
   }
 
-
-  .start {
-    display: flex;
-    justify-content: center;
-    box-sizing: border-box;
-    width: 100%;
-    font-weight: 600;
-    color: var(--link-primary);
-  }
-
-  .game {
-    width: 100%;
-    max-width: 420px;
-    margin: 0 auto;
-    padding: var(--spacing-3xxl) var(--spacing-xxl) var(--spacing-2xxl);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    font-family: var(--sans-serif);
-  }
-
-  .grid {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--spacing-md);
-    max-width: calc(8 * 2rem + 7 * var(--spacing-md));
-  }
-
-  .square {
-    width: 2rem;
-    height: 2rem;
-    box-sizing: border-box;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    background-color: var(--sq-empty);
-  }
-
-  .square.filled {
-    background-color: var(--sq-filled);
-    border-color: transparent;
-  }
-
-  .square.rare {
-    background-color: var(--sq-rare);
-  }
-
-  .bar {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    margin: var(--spacing-xxl) 0 var(--spacing-2xxl);
-  }
-
-  .right {
-    justify-self: end;
-    display: flex;
-    gap: var(--spacing-sm);
-  }
-
-  .ctl {
-    cursor: pointer;
-    position: relative;
-    display: flex;
-    padding: var(--spacing-md);
-    border-radius: var(--radius-md);
-    color: var(--text-secondary);
-    transition:
-      color 0.15s ease,
-      background-color 0.15s ease;
-  }
-
-  .ctl:hover {
-    color: var(--text-primary);
-    background-color: var(--bg-secondary);
-  }
-
-  .ctl:disabled {
-    opacity: 0.3;
-    cursor: default;
-  }
-
-  [data-tip]::after {
-    content: attr(data-tip);
-    position: absolute;
-    top: calc(100% + var(--spacing-sm));
-    left: 50%;
-    transform: translateX(-50%);
-    padding: var(--spacing-sm) var(--spacing-md);
-    border-radius: var(--radius-sm);
-    background-color: var(--text-primary);
-    color: var(--bg-primary);
-    font-family: var(--sans-serif);
-    font-size: var(--text-sm);
-    font-weight: 400;
-    letter-spacing: 0;
-    text-transform: none;
-    line-height: 1.4;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-  }
-
-  @media (hover: none) {
-    [data-tip]::after {
+  @media (max-width: 360px) {
+    .actions {
+      gap: 6px;
+    }
+    .act {
+      padding: 0 var(--spacing-md);
+    }
+    .act:not(.icon-only) :global(svg) {
       display: none;
     }
   }
 
-  @media (hover: hover) {
-    [data-tip]:hover::after {
-      opacity: 1;
-      transition-delay: 0.4s;
+  @media (min-width: 601px) {
+    .game {
+      flex-grow: 0;
+      padding-top: var(--spacing-xxl);
     }
-  }
-
-  [data-tip]:focus-visible::after {
-    opacity: 1;
-  }
-
-  .time,
-  .end-time {
-    font-size: var(--text-xl);
-    font-weight: 600;
-    letter-spacing: -0.011em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-
-  small {
-    font-size: var(--text-sm);
-    font-weight: 400;
-    color: var(--text-secondary);
-    margin-left: 2px;
-  }
-
-  .typed {
-    min-height: 3rem;
-    font-size: var(--text-xl);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin: 0 0 var(--spacing-xxl);
-  }
-
-  .shake {
-    animation: shake 0.3s ease;
-    color: var(--link-primary);
-  }
-
-  @keyframes shake {
-    25% { transform: translateX(-6px); }
-    75% { transform: translateX(6px); }
-  }
-
-  .letters {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--spacing-md);
-  }
-
-  .letter-row {
-    display: flex;
-    justify-content: center;
-    gap: var(--spacing-md);
-  }
-
-  .letters.hidden {
-    visibility: hidden;
-  }
-
-  .letter {
-    cursor: pointer;
-    width: 4.5rem;
-    height: 4.5rem;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    border: 1px solid var(--border-color);
-    border-radius: 50%;
-    background-color: var(--sq-empty);
-    color: var(--text-primary);
-    font-size: var(--text-lg2);
-    font-weight: 600;
-    text-transform: uppercase;
-    user-select: none;
-    transition:
-      transform 0.1s ease,
-      background-color 0.15s ease,
-      opacity 0.15s ease;
-  }
-
-  @media (hover: hover) {
-    .letter:not(.used):hover {
-      background-color: var(--bg-secondary);
+    .play {
+      min-height: 22rem;
     }
-  }
-
-  .letter.used {
-    opacity: 0.2;
-    cursor: default;
-  }
-
-  .letter:active {
-    transform: scale(0.94);
-  }
-
-  .end {
-    text-align: center;
-  }
-
-  .end-time {
-    margin: 0 0 var(--spacing-lg);
-  }
-
-  .words {
-    color: var(--text-secondary);
-    line-height: 1.6;
-    text-wrap: balance;
-    margin: 0 0 var(--spacing-xxl);
-  }
-
-  .end .btn {
-    display: inline-flex;
+    .grid {
+      --sq: 2rem;
+      --gap: var(--spacing-md);
+    }
   }
 </style>

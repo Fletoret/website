@@ -52,8 +52,9 @@
 <style>
   .header {
     font-weight: 600;
-    font-family: var(--serif-display);
-    font-size: var(--text-lg);
+    font-family: var(--sans-heading);
+    font-size: var(--text-md);
+    letter-spacing: 0;
     margin-bottom: var(--spacing-sm);
     display: flex;
     align-items: center;
