@@ -7,13 +7,17 @@ import type { RequestHandler } from './$types';
 // Runs as a Cloudflare Function: the intended words never leave the server.
 export const prerender = false;
 
-/** Today's scrambled letters, one set per round. */
+/**
+ * Today's scrambled letters, one set per round. Not cached by the browser:
+ * once the word pools change (a deploy), cached letters would no longer match
+ * the rounds the server checks against, and right answers would be refused.
+ */
 export const GET: RequestHandler = ({ url, platform }) => {
   useSecret(platform);
   const id = checkPuzzleId(url.searchParams.get('data'));
   if (!id) return badRequest('Kjo lojë nuk është e disponueshme.');
   const body: FjalePuzzle = { id, rounds: fjalePuzzle(id).map((r) => r.letters) };
-  return json(body, { headers: { 'cache-control': 'public, max-age=3600' } });
+  return json(body, { headers: { 'cache-control': 'no-cache' } });
 };
 
 /**

@@ -1,5 +1,5 @@
 import { MAX_GUESSES, WORD_LENGTH, type FjalaResult, type Mark } from '#lib/lojra/shared.js';
-import { answerWords, deckDay, dealt, hintFor, lexicon, seeded } from './fjalor.js';
+import { answerWords, dealt, deckFor, hintFor, lexicon, seeded } from './fjalor.js';
 
 const ANSWER_FREQ = 500;
 
@@ -9,10 +9,10 @@ function answerFor(id: string): string {
   pool ??= answerWords(WORD_LENGTH, ANSWER_FREQ)
     .map((w) => w.word)
     .sort();
-  // Daily answers are dealt so none repeats until the whole pool is used;
-  // practice rounds and days before the deck stay random.
-  const day = deckDay(id);
-  if (day !== null) return dealt('fjala', pool, day);
+  // Daily answers, and a browser's run of practice games, are dealt so none
+  // repeats until the whole pool is used; older ids stay random.
+  const deck = deckFor('fjala', id);
+  if (deck) return dealt(deck.deck, pool, deck.index);
   return pool[Math.floor(seeded('fjala', id)() * pool.length)];
 }
 

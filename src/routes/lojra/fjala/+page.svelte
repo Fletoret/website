@@ -11,7 +11,7 @@
   import {
     isPractice,
     lengthOf,
-    practiceId,
+    nextPracticeId,
     todayId,
     KEYBOARD,
     LETTERS,
@@ -291,9 +291,9 @@
     await load(todayId());
   }
 
-  /** A fresh random word; the daily one keeps its progress. */
+  /** The next word from this browser's practice deck; the daily one keeps its progress. */
   async function newRound() {
-    const next = practiceId();
+    const next = nextPracticeId('fjala');
     localStorage.setItem(PRACTICE_KEY, next);
     await load(next);
   }

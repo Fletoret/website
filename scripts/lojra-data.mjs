@@ -24,7 +24,7 @@ export const LOJRA_DATA = 'src/lib/server/lojra/generated/fjalor.txt';
 export const LOJRA_HINTS = 'src/lib/server/lojra/generated/ndihma.txt';
 const ALBANIAN = /^[abcçdeëfghijklmnopqrstuvxyz]+$/;
 /** Lowest frequency either game picks answers from; keep in sync with fjale.ts. */
-const HINT_FREQ = 300;
+const HINT_FREQ = 25;
 const HINT_WORDS = 12;
 /** Words a cut-short hint shouldn't end on. */
 const DANGLING = new Set(['a', 'dhe', 'e', 'i', 'me', 'në', 'nga', 'një', 'ose', 'për', 'që', 'si', 'së', 'të', 'te', 'tek', 'mbi', 'pa', 'apo', 'por']);
@@ -118,38 +118,53 @@ function buildHints(words, forms) {
   }
   const out = [];
   for (const word of words) {
-    const file = `${DICTIONARY}/${word.toUpperCase()}.json`;
-    if (!existsSync(file)) continue;
-    let entry;
-    try {
-      entry = JSON.parse(readFileSync(file, 'utf-8'));
-    } catch {
-      continue;
-    }
     const family = (lemmasOf.get(word) ?? []).flat();
-    // A file also holds look-alikes without the diacritics (VEZË.json opens
-    // with "veze", a stepchild), and homonyms in no useful order: the egg
-    // comes after a blacksmith's peg. The everyday sense is usually the one
-    // with the most definitions.
-    const senses = (entry?.entries ?? [])
-      .filter((/** @type {any} */ e) => typeof e?.headword !== 'string' || e.headword.toLowerCase() === word)
-      .sort((/** @type {any} */ a, /** @type {any} */ b) => (b.definitions?.length ?? 0) - (a.definitions?.length ?? 0));
-    for (const /** @type {any} */ e of senses) {
-      const texts = (e.definitions ?? []).map((/** @type {any} */ d) => d?.definition_text);
-      // A 4-letter word's 3-letter stem often belongs to another word
-      // ("lar" blanked "largësi" for "lart", so the hint read like nonsense).
-      // Within one sense entry, prefer a definition with no such blank.
-      const strict = [...word].length === 4;
-      const hint =
-        (strict && texts.map((/** @type {unknown} */ t) => hintFrom(t, word, family, true)).find(Boolean)) ||
-        texts.map((/** @type {unknown} */ t) => hintFrom(t, word, family)).find(Boolean);
-      if (hint) {
-        out.push(`${word}\t${hint}`);
-        break;
-      }
-    }
+    // Most inflected forms ("ditën", "fundi") have no entry of their own, so
+    // they borrow their lemma's definition ("ditë"); the whole family is
+    // blanked, so the lemma doesn't give the form away.
+    const lemmas = [word, ...(lemmasOf.get(word) ?? []).map((list) => list[0])];
+    const hint = [...new Set(lemmas)].map((lemma) => hintOf(lemma, word, family)).find(Boolean);
+    if (hint) out.push(`${word}\t${hint}`);
   }
   return out;
+}
+
+/**
+ * A hint for `word` from the dictionary entry of `lemma` (often the word itself).
+ *
+ * @param {string} lemma
+ * @param {string} word
+ * @param {string[]} family
+ * @returns {string | null}
+ */
+function hintOf(lemma, word, family) {
+  const file = `${DICTIONARY}/${lemma.toUpperCase()}.json`;
+  if (!existsSync(file)) return null;
+  let entry;
+  try {
+    entry = JSON.parse(readFileSync(file, 'utf-8'));
+  } catch {
+    return null;
+  }
+  // A file also holds look-alikes without the diacritics (VEZË.json opens
+  // with "veze", a stepchild), and homonyms in no useful order: the egg
+  // comes after a blacksmith's peg. The everyday sense is usually the one
+  // with the most definitions.
+  const senses = (entry?.entries ?? [])
+    .filter((/** @type {any} */ e) => typeof e?.headword !== 'string' || e.headword.toLowerCase() === lemma)
+    .sort((/** @type {any} */ a, /** @type {any} */ b) => (b.definitions?.length ?? 0) - (a.definitions?.length ?? 0));
+  for (const /** @type {any} */ e of senses) {
+    const texts = (e.definitions ?? []).map((/** @type {any} */ d) => d?.definition_text);
+    // A 4-letter word's 3-letter stem often belongs to another word
+    // ("lar" blanked "largësi" for "lart", so the hint read like nonsense).
+    // Within one sense entry, prefer a definition with no such blank.
+    const strict = [...word].length === 4;
+    const hint =
+      (strict && texts.map((/** @type {unknown} */ t) => hintFrom(t, word, family, true)).find(Boolean)) ||
+      texts.map((/** @type {unknown} */ t) => hintFrom(t, word, family)).find(Boolean);
+    if (hint) return hint;
+  }
+  return null;
 }
 
 /** A bit of a leftover inflection table: "~ËT", "NÉTËT", "PÁSH/Ë,~A", "A,". */

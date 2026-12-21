@@ -18,7 +18,7 @@
   } from '@tabler/icons-svelte';
   import {
     isPractice,
-    practiceId,
+    nextPracticeId,
     todayId,
     MAX_HINT,
     TARGET_COUNT,
@@ -359,9 +359,9 @@
     );
   }
 
-  /** A fresh puzzle of random words; the daily one keeps its progress. */
+  /** The next puzzle from this browser's practice deck; the daily one keeps its progress. */
   async function newRound() {
-    const id = practiceId();
+    const id = nextPracticeId('fjale');
     localStorage.setItem(PRACTICE_KEY, id);
     await swapTo(id);
   }

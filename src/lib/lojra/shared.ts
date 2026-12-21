@@ -31,6 +31,23 @@ export function practiceId(): string {
   return `p-${[...bytes].map((b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('')}`;
 }
 
+/**
+ * The next practice round from this browser's own deck, e.g. "p-k3x9q2m7a1-4":
+ * the server deals game 4 of the deck the first part seeds, so practice words
+ * don't come back until the whole pool has been through.
+ */
+export function nextPracticeId(game: string): string {
+  const key = `lojra:${game}:deko`;
+  try {
+    const [seed, n] = (localStorage.getItem(key) ?? '').split('-');
+    const next = /^[a-z0-9]{10}$/.test(seed) && /^\d{1,6}$/.test(n) ? `${seed}-${Number(n) + 1}` : `${practiceId().slice(2)}-0`;
+    localStorage.setItem(key, next);
+    return `p-${next}`;
+  } catch {
+    return practiceId();
+  }
+}
+
 export const isPractice = (id: string) => id.startsWith('p-');
 
 export function lengthOf(word: string): number {
