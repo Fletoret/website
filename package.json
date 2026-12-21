@@ -33,7 +33,7 @@
   "devDependencies": {
     "@sveltejs/adapter-cloudflare": "8.0.4",
     "@sveltejs/kit": "3.5.3",
-    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@types/node": "26.6.12",
     "date-fns": "4.4.0",
     "front-matter": "4.0.2",
