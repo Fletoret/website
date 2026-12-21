@@ -8,11 +8,18 @@
 // word that has one in the dictionary dump at data/fjalori/ (one
 // {WORD}.json per headword, kept out of git). Only words with a hint are
 // picked as answers.
+//
+// The frequency list misses many inflected forms ("rafti", "malit"), so two
+// optional sources add more accepted guesses, with no frequency, so they are
+// never answers: data/forms.txt (inflection patterns per lemma) and
+// data/dictionary.json (the dictionary's headwords).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 // Kept outside static/ so the full lexicon isn't published with the site.
 const SOURCE = 'data/words_frequency.txt';
 const DICTIONARY = 'data/fjalori';
+const FORMS = 'data/forms.txt';
+const HEADWORDS = 'data/dictionary.json';
 export const LOJRA_DATA = 'src/lib/server/lojra/generated/fjalor.txt';
 export const LOJRA_HINTS = 'src/lib/server/lojra/generated/ndihma.txt';
 const ALBANIAN = /^[abcçdeëfghijklmnopqrstuvxyz]+$/;
@@ -28,19 +35,68 @@ export function buildLojraData() {
   }
   const lines = [];
   const common = [];
+  const seen = new Set();
+  /** @param {string | undefined} word */
+  const fits = (word) => {
+    const len = [...(word ?? '')].length;
+    return !!word && len >= 4 && len <= 6 && ALBANIAN.test(word) && !seen.has(word);
+  };
   for (const line of readFileSync(SOURCE, 'utf-8').split('\n').slice(1)) {
     const [word, freq] = line.split('\t');
-    const len = [...(word ?? '')].length;
-    if (!word || len < 4 || len > 6 || !ALBANIAN.test(word)) continue;
+    if (!fits(word)) continue;
+    seen.add(word);
     const n = Number(freq) || 0;
     lines.push(n > 0 ? `${word}\t${n}` : word);
     if (n >= HINT_FREQ) common.push(word);
+  }
+  // Appended rather than merged in: the answer pools keep this file's order,
+  // and the daily decks are dealt by index into them.
+  for (const word of [...inflectedForms(), ...headwords()]) {
+    if (!fits(word)) continue;
+    seen.add(word);
+    lines.push(word);
   }
   mkdirSync('src/lib/server/lojra/generated', { recursive: true });
   writeFileSync(LOJRA_DATA, lines.join('\n'));
   if (existsSync(DICTIONARY)) writeFileSync(LOJRA_HINTS, buildHints(common).join('\n'));
   else if (!existsSync(LOJRA_HINTS)) throw new Error(`lojra-data: neither ${DICTIONARY} nor ${LOJRA_HINTS} exists`);
   return lines.length;
+}
+
+/**
+ * Every form in data/forms.txt. The file opens with one line of suffixes per
+ * inflection pattern, then lists `lemma<TAB>pattern line (0-based)`. A suffix
+ * like `2ri` means: drop the lemma's last 2 letters, then add "ri" (libër →
+ * libri).
+ *
+ * @returns {string[]}
+ */
+function inflectedForms() {
+  if (!existsSync(FORMS)) return [];
+  const rows = readFileSync(FORMS, 'utf-8').split('\n');
+  const patterns = [];
+  const out = [];
+  for (const row of rows) {
+    const tab = row.indexOf('\t');
+    if (tab < 0) {
+      // Blank lines are still patterns until the lemma list starts.
+      if (out.length === 0) patterns.push(row.trim().split(/\s+/).filter(Boolean));
+      continue;
+    }
+    const lemma = [...row.slice(0, tab)];
+    out.push(lemma.join(''));
+    for (const suffix of patterns[Number(row.slice(tab + 1))] ?? []) {
+      const [, drop, ending] = /** @type {RegExpMatchArray} */ (suffix.match(/^(\d*)(.*)$/));
+      out.push(lemma.slice(0, lemma.length - Number(drop || 0)).join('') + ending);
+    }
+  }
+  return out;
+}
+
+/** The headwords of data/dictionary.json, which also covers words that don't inflect. */
+function headwords() {
+  if (!existsSync(HEADWORDS)) return [];
+  return Object.keys(JSON.parse(readFileSync(HEADWORDS, 'utf-8')));
 }
 
 /** @param {string[]} words */

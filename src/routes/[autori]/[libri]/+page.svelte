@@ -114,11 +114,11 @@
 </svelte:head>
 
 <main>
-  <aside>
+  <aside class="rise">
     <BookProfile {book} {author} />
   </aside>
   <div id="content">
-    <header class="book-head">
+    <header class="book-head rise" style="--n: 1">
       <h1 {lang}>{book?.name}</h1>
       {#if author}
         <BreadcrumbItem
@@ -127,9 +127,9 @@
       {/if}
     </header>
     {#if book}
-      <div class="book-about"><BookAbout {book} /></div>
+      <div class="book-about rise" style="--n: 2"><BookAbout {book} /></div>
     {/if}
-    <div class="chapters" {lang}>
+    <div class="chapters rise" style="--n: 3" {lang}>
       {#each Object.entries(chapters) as [chapter, entry], idx}
         <TocItemList
           header={chapter}

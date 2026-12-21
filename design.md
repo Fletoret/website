@@ -110,9 +110,9 @@ A recurring element: a small uppercase terracotta label above a section heading.
 }
 ```
 
-Paired with a `.section-lead` (serif, `--text-lg`, `--text-secondary`, centred,
-max `34rem`) inside a `.block-heading` wrapper. Reuse that trio for any new
-section — see `src/routes/+page.svelte`.
+On the homepage it stands alone as the section's `h2` (`<h2 class="eyebrow
+block-heading">`), with no lead sentence under it: the content below explains
+itself. Interior pages may still pair it with a `.section-lead`.
 
 ---
 
@@ -283,7 +283,7 @@ display serif or tracked capitals. The games use the same header, with no varian
 
 On the homepage each author is a 4:5 portrait at `--radius-xl`, with the name in
 Inter Tight 600 and the life years (when both are known) in small sans
-**below** it. There's no scrim. The grid is `auto-fill, minmax(10rem, 1fr)`, two columns at ≤600px,
+**below** it. There's no scrim. The grid is `auto-fill, minmax(10rem, 1fr)`, three columns at ≤600px (where the card drops the life years and sets the name at `--text-sm`),
 `align-items: start`. Hover recolours the name and nudges the photo
 (`scale(1.06)`).
 
@@ -409,19 +409,25 @@ The games use the same paper and ink, made playful. Shared chrome lives in
 |---|---|
 | Colour / decoration transitions | `0.15s ease` |
 | Image transforms in cards | `0.3s ease` |
-| Accordion / disclosure | `150ms cubicInOut` (Svelte `slide`) |
+| Accordion / disclosure | Native `<details>`, opens instantly (keeps answers in the SSR HTML) |
+| Page entrance | `.rise` (`app.css`): fade up 10px, `0.45s`, staggered 70ms by `--n` |
 | List fades | Svelte `fade`, `out` `150ms` |
 
 Hover states change **colour or background fill**, never size or elevation — the
 one exception being the portrait `scale(1.06)` on the homepage, which is deliberate and scoped to
-artwork. There is no page-load animation and no scroll-triggered motion; keep it
-that way.
+artwork. There is no scroll-triggered motion; keep it that way.
+
+**Page entrance.** Each page's main blocks fade up once as it opens: add
+`class="rise"` and stagger with `style="--n: 1"`, `2`… in reading order. Keep
+it to a handful of top-level blocks (hero, sidebar, header, image, body); for
+lists, cap the stagger (`--n: {Math.min(i, 8)}`) so nothing waits over ~0.7s.
+It's off under `prefers-reduced-motion`.
 
 **The games are the exception.** `/lojra` is allowed real motion: tile flips,
 staggered letters, a shuffle that glides, panels that rise in, press feedback.
 All of it is gated: CSS by the `prefers-reduced-motion` rule in `lojra.css`, and
-Svelte transitions through `ms()` in `src/lib/lojra/motion.ts`. Keep the rest of
-the site still.
+Svelte transitions through `ms()` in `src/lib/lojra/motion.ts`. Beyond the
+page entrance, keep the rest of the site still.
 
 ---
 

@@ -94,10 +94,10 @@
 </svelte:head>
 
 <main>
-  <aside>
+  <aside class="rise">
     <AuthorCard authorInfo={author} />
   </aside>
-  <div id="content">
+  <div id="content" class="rise" style="--n: 1">
     {#if bookEntries?.length > 1}
       <nav class="shelf" aria-label="Veprat">
         <span class="count">{bookEntries.length} vepra</span>
@@ -170,9 +170,9 @@
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    padding: 4px 0.875rem 4px 4px;
+    padding: 4px 1rem 4px 4px;
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-2xxl);
     color: inherit;
     text-decoration: none;
     font-size: var(--text-sm);
@@ -183,11 +183,12 @@
     background: rgba(127, 127, 127, 0.1);
   }
   .shelf img {
-    width: 22px;
+    width: 28px;
     height: 32px;
     object-fit: cover;
-    /* chip radius minus its padding, so the corners stay concentric */
-    border-radius: var(--radius-md);
+    /* A fully concentric radius (16px) would turn the cover into a capsule;
+       12px follows the pill's curve and still reads as a book. */
+    border-radius: var(--radius-lg);
     display: block;
   }
   .shelf .year {

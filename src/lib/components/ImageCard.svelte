@@ -116,4 +116,18 @@
     color: var(--text-primary);
   }
 
+  /* The homepage grid goes three across here; a smaller frame radius and
+     name-only captions keep the narrow cards from reading as text. */
+  @media (max-width: 600px) {
+    .img-wrapper {
+      border-radius: var(--radius-lg);
+    }
+    .name {
+      font-size: var(--text-sm);
+      line-height: 1.25;
+    }
+    .years {
+      display: none;
+    }
+  }
 </style>

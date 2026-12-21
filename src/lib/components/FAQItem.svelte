@@ -1,7 +1,5 @@
 <script lang="ts">
   import NavRightIcon from '#lib/icons/NavRightIcon.svelte';
-  import { cubicInOut } from 'svelte/easing';
-  import { slide } from 'svelte/transition';
 
   interface Props {
     question: string;
@@ -9,57 +7,35 @@
   }
 
   let { question, answer }: Props = $props();
-
-  let expanded: boolean = $state(false);
 </script>
 
-<div class="faq-item-wrapper" class:expanded>
-  <div
-    class="question"
-    role="button"
-    tabindex="0"
-    aria-expanded={expanded}
-    onkeydown={(e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        expanded = !expanded;
-      }
-    }}
-    onclick={() => {
-      expanded = !expanded;
-    }}
-  >
-    <div>
-      {question}
-    </div>
-    <div class="icon">
+<!-- A native disclosure, so every answer ships in the server-rendered HTML
+     (crawlable, works without JS) instead of being mounted on click. -->
+<details class="faq-item-wrapper">
+  <summary class="question">
+    <span>{question}</span>
+    <span class="icon" aria-hidden="true">
       <NavRightIcon />
-    </div>
+    </span>
+  </summary>
+  <div class="answer">
+    {@html answer}
   </div>
-  {#if expanded}
-    <div
-      class="answer"
-      transition:slide={{
-        duration: 150,
-        delay: 0,
-        easing: cubicInOut,
-      }}
-    >
-      {@html answer}
-    </div>
-  {/if}
-</div>
+</details>
 
 <style lang="scss">
   .icon {
     --size: 32px;
+    display: flex;
+    flex-shrink: 0;
     transform: rotate(90deg);
+    transition: transform 0.15s ease;
   }
   .icon :global(svg) {
     stroke-width: 2px;
   }
 
-  .expanded .icon {
+  details[open] .icon {
     transform: rotate(-90deg);
   }
 
@@ -83,6 +59,10 @@
     gap: 1rem;
     justify-content: space-between;
     cursor: pointer;
+    list-style: none;
+  }
+  .question::-webkit-details-marker {
+    display: none;
   }
   .question:hover {
     color: var(--color-blue);

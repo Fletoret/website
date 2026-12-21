@@ -145,7 +145,7 @@
 
 <main>
   <div class="post-container">
-    <div class="post-header">
+    <div class="post-header rise">
       <Breadcrumbs author={authorInfo} {post} />
 
       <!-- <div class="post-meta-tags">
@@ -167,7 +167,7 @@
   </div>
 
   {#if post.img}
-    <picture class="header-img">
+    <picture class="header-img rise" style="--n: 1">
       {#if post.img.endsWith('.jpg')}
         <source srcset="/{post.img}" type="image/jpeg" />
       {:else if post.img.endsWith('.avif')}
@@ -189,7 +189,7 @@
   {/if}
 
   <!-- https://kit.svelte.dev/docs/link-options -->
-  <div class="post-container literary" data-sveltekit-reload>
+  <div class="post-container literary rise" style="--n: 2" data-sveltekit-reload>
     <div class="post-header">
       {#if post.human_date}
         <div class="meta-time">

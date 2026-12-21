@@ -96,7 +96,7 @@
 
 <Lightbox>
   <article class="post-container">
-    <header class="post-header">
+    <header class="post-header rise">
       <h1 class="post-title">{post.title}</h1>
       {#if post.subtitle}
         <p class="post-subtitle">{post.subtitle}</p>
@@ -115,7 +115,7 @@
   </article>
 
   {#if post.img}
-    <picture class="header-img">
+    <picture class="header-img rise" style="--n: 1">
       <source srcset="/{post.imgWebp}" type="image/webp" />
       {#if post.img.endsWith('.jpg')}
         <source srcset="/{post.img}" type="image/jpeg" />
@@ -132,7 +132,7 @@
   {/if}
 
   <!-- https://kit.svelte.dev/docs/link-options -->
-  <article class="post-container" data-sveltekit-reload>
+  <article class="post-container rise" style="--n: 2" data-sveltekit-reload>
     <div class="post-body">{@html post.html}</div>
 
     {#if post.last_update}
