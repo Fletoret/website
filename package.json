@@ -31,7 +31,7 @@
     "cf:whoami": "npx wrangler whoami"
   },
   "devDependencies": {
-    "@sveltejs/adapter-cloudflare": "10.0.1",
+    "@sveltejs/adapter-cloudflare": "10.1.0",
     "@sveltejs/kit": "3.5.3",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "26.6.12",
