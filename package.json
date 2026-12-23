@@ -80,7 +80,7 @@
     "@tabler/icons-svelte": "3.61.0",
     "glob": "15.0.10",
     "html-to-image": "1.11.13",
-    "sass": "1.109.0",
+    "sass": "2.3.0",
     "schema-dts": "2.1.0",
     "super-sitemap": "2.0.6"
   },
