@@ -77,7 +77,7 @@
     "@fontsource/crimson-text": "5.3.1",
     "@fontsource/im-fell-english-sc": "5.3.1",
     "@fontsource/instrument-serif": "5.3.1",
-    "@tabler/icons-svelte": "3.61.0",
+    "@tabler/icons-svelte": "3.62.0",
     "glob": "15.0.10",
     "html-to-image": "1.11.13",
     "sass": "1.109.0",
