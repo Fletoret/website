@@ -78,7 +78,7 @@
     "@fontsource/im-fell-english-sc": "5.3.1",
     "@fontsource/instrument-serif": "5.3.1",
     "@tabler/icons-svelte": "3.61.0",
-    "glob": "15.0.10",
+    "glob": "15.0.15",
     "html-to-image": "1.11.13",
     "sass": "1.109.0",
     "schema-dts": "2.1.0",
